@@ -16,9 +16,10 @@ case "${1:-}" in
     git config user.email >/dev/null
     git config user.signingkey >/dev/null
     ;;
+  --factory) shift; exec "$nix_bin" develop --command python3 scripts/factory-run.py "$@" ;;
   --audit-pi) exec "$nix_bin" develop --command bash -c 'pi --version; node scripts/factory-audit.mjs' ;;
   --pi) shift; exec "$nix_bin" develop --command bash -c 'node scripts/factory-audit.mjs && exec pi --no-extensions --no-skills --no-prompt-templates "$@"' forge-pi "$@" ;;
   --) shift; exec "$nix_bin" develop --command "$@" ;;
   "") exec "$nix_bin" develop ;;
-  *) echo "Usage: ./bootstrap.sh [--check|--configure-git|--audit-pi|--pi [args]|-- command...]" >&2; exit 2 ;;
+  *) echo "Usage: ./bootstrap.sh [--check|--configure-git|--audit-pi|--factory ROLE TASK|--pi [args]|-- command...]" >&2; exit 2 ;;
 esac

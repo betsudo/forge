@@ -9,3 +9,7 @@ assert.equal(policy.maxBackendWorkers, 1);
 const settings = JSON.parse(readFileSync('.pi/settings.json'));
 assert.deepEqual(settings.packages, []);
 console.log('Local factory policy: OK (single writer; supervision disabled)');
+for (const role of ['product-manager', 'developer', 'reviewer', 'cloudflare', 'designer']) {
+  assert.match(readFileSync(`.pi/agents/${role}.agent.md`, 'utf8'), /^# /);
+}
+assert.match(readFileSync('.pi/skills/cloudflare/SKILL.md', 'utf8'), /^---\nname: cloudflare\n/);

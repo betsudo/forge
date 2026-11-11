@@ -1336,3 +1336,11 @@ reliable publish-and-fetch workflow for verified prover and verifier keys and
 their compiler artifacts. See [the product roadmap](planning/roadmap.md) for
 acceptance criteria. Existing cache, snapshot and CI validation capabilities
 remain; historical experiments are retained. This is a planning change.
+
+## 2026-11-12 — Owner-driven local Pi factory
+
+Added a bounded one-run wrapper, a repository-wide lease, private usage
+receipts and product-manager, developer, reviewer, Cloudflare and designer
+roles. The owner communicates through the operator; Pi runs one explicit role
+and stops. See docs/factory/README.md and its backlog. No Paperclip dependency,
+automatic delivery, Cloudflare mutations or website redesign.
