@@ -4,11 +4,17 @@
 
 Status: full service scope remains proposed. The local single-circuit CLI MVP is implemented and qualified on ARM macOS; see `openspec/changes/local-cache-mvp/` and `docs/evidence/`. Research and first local delivery: 2026-10-15 (Asia/Kuala_Lumpur). No hosted service or production-readiness claim is made.
 
-**Suggested repository:** `midnight-zkir-forge`  
-**Suggested binary:** `midnight-zkir-forge`  
-**Purpose:** register Midnight ZKIR bundles, derive circuit artifacts once for an exact compatibility profile, and deliver the original ZKIR and derived files over HTTP or the local filesystem.
+**Repository:** `betsudo/forge`
 
-The name describes an artifact depot, rather than a proof-generation server. Repository, package and domain-name availability have not been checked.
+**CLI:** `zkir-forge`
+
+**Purpose:** make publishing and retrieving prover and verifier keys derived from
+Midnight ZKIR easy and reliable. Preserve the exact compiler artifacts and
+metadata that consumers need to verify compatibility and integrity.
+
+The [product roadmap](docs/planning/roadmap.md) governs delivery priorities.
+The engineering capabilities below include historical and proposed scope; CI
+acceleration is no longer a delivery goal.
 
 ## 1. Requested capabilities
 
@@ -370,9 +376,13 @@ Multi-circuit bundles, eviction/purge/GC, crash/cancel fencing, concurrent-proce
 
 Thin API, durable worker supervisor, streamed upload/download, provider-compatible views, OpenAPI, local/hosted authorization modes and container packaging. Demonstrate both JS and Rust consumers without changing their ledger stack.
 
-### Later — Registry and build integration
+### Next — Qualified publication and distribution
 
-Namespaced contract releases, optional signed publisher manifests, object storage/CDN and multi-host scheduling when required. Add an opt-in newer ZKIR backend profile in a separate worker build, with separate compatibility tests. Add GitHub cache/export/import examples after local behavior is stable: exact immutable content/profile keys, no secrets/private sources unintentionally exported, and no cached test-pass results. No remote CI deployment is required initially.
+Qualify one publisher-to-consumer workflow using complete compiler bundles,
+immutable manifest references and standard Midnight providers. Prove safe
+publication and recovery before choosing a hosted design. Defer mutable catalogs,
+multi-tenant operation and multi-host generation until required. Historical CI
+experiments and existing snapshot tools do not define future delivery goals.
 
 ## 13. Engineering constraints and handoff
 

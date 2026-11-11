@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Midnight ZKIR Forge: reproducible circuit artifacts, verified cache hits and live proof tests. Local CLI, HTTP transport and Nix container documentation.">
+<meta name="description" content="Midnight ZKIR Forge: publish and retrieve verified prover and verifier keys derived from Midnight ZKIR.">
 <meta name="theme-color" content="#0A0A0A">
 <title>Midnight ZKIR Forge · Documentation</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -37,7 +37,7 @@
 <a href="#profiles">Backend profiles</a>
 <a href="#http">HTTP transport</a>
 <a href="#containers">Containers</a>
-<a href="#snapshots">Snapshots & CI cache</a>
+<a href="#snapshots">Snapshots & recovery</a>
 <a href="#metrics">Metrics & storage</a>
 <a href="#development">Specification & checks</a>
 </nav>
@@ -50,8 +50,8 @@
 <div id="overview" class="hero">
 <p class="eyebrow">MIDNIGHT / DEVELOPER TOOLING</p>
 <div class="hero-top">
-<h1>Generate keys.<br>
-<span>Reuse. Distribute.</span>
+<h1>Publish circuit keys.<br>
+<span>Distribute with confidence.</span>
 </h1>
 <div class="orb" aria-hidden="true">
 <div>
@@ -59,7 +59,7 @@
 <span>01 : 00</span>
 </div>
 </div>
-<p class="lede">Generate, cache and distribute prover keys, verifier keys and ZKIR for Midnight circuits. Reuse the work you have already done — keep every proof, verification and assertion running.</p>
+<p class="lede">Publish prover and verifier keys derived from Midnight ZKIR. Share an immutable reference so consumers can fetch the exact keys and compiler artifacts they need to prove and verify.</p>
 <div class="hero-actions">
 <a class="button" href="#installation">Start locally <span>↗</span>
 </a>
@@ -347,7 +347,7 @@ docker load --input result-image
 </section>
 <section id="snapshots">
 <p class="eyebrow">PORTABLE VERIFIED ARTIFACTS</p>
-<h2>Snapshots &amp; CI cache</h2>
+<h2>Snapshots &amp; recovery</h2>
 <p>Move a verified snapshot into a fresh job-local store. Forge checks inventory,
 identities, SQLite metadata and persistent exports before atomic publication.
 Every restored test still runs its proofs, verification and assertions.</p>

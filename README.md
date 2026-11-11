@@ -3,13 +3,15 @@
 Repository home: [betsudo/forge](https://github.com/betsudo/forge). Historical
 issues, PRs and qualification links remain in the original repository.
 
-Current priority: [compiler integration contract](docs/compiler/key-cache-contract.md),
-[local/Fetch provider qualification](docs/providers/qualification.md), then local
-CLI reuse and [Passport CI reporting](docs/ci-trial.md). Compiler flags remain
-proposed; hosted savings and the two-week trial remain unmeasured.
+Forge makes it easy to publish and retrieve the prover and verifier keys derived
+from Midnight ZKIR. A publisher shares an immutable reference to a verified
+compiler artifact bundle; consumers retrieve the exact keys and required ZKIR
+with their standard Midnight providers.
 
-Local CLI and initial HTTP cache for Midnight ZKIR and generated prover/verifier keys, with a
-Nix-owned toolchain. Default store: `~/.midnight-zkir-forge`.
+The [product roadmap](docs/planning/roadmap.md) prioritizes a reliable
+publish-and-fetch workflow, then hosted delivery. Forge currently provides a
+local CLI and single-owner HTTP service, with a Nix-owned toolchain and default
+store at `~/.midnight-zkir-forge`.
 
 [Documentation site](https://curly-adventure-gken1jg.pages.github.io/) (GitHub sign-in and repository access required).
 

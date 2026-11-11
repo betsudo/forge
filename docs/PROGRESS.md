@@ -1327,3 +1327,12 @@
 - Actual Pages deployment and manual Passport workflow are untested. The updated
   trusted-base checkout itself takes effect only after merge; PR integrity uses
   reviewed base code. See docs/ci-quality-gates.md for pins and qualification limits.
+
+## 2026-11-11 — Publication and distribution roadmap
+
+The owner removed CI acceleration from the product roadmap after reporting no
+net benefit in the separate Compact CI experiment. Forge now prioritizes one
+reliable publish-and-fetch workflow for verified prover and verifier keys and
+their compiler artifacts. See [the product roadmap](planning/roadmap.md) for
+acceptance criteria. Existing cache, snapshot and CI validation capabilities
+remain; historical experiments are retained. This is a planning change.
