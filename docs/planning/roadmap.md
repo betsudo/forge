@@ -33,6 +33,9 @@ documented flow, obtain the same verified artifacts, and recover from failures.
 Keep key generation available through pinned official tooling; keep proof
 generation, verification and application assertions with the consumer.
 
+The [proposed Cloudflare architecture](cloudflare-distribution.md) separates
+trusted publication, provider serving, and native key builds.
+
 ## Scope decision
 
 CI acceleration is removed from the roadmap. The owner reported that a separate

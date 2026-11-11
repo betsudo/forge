@@ -1,5 +1,8 @@
 # Hosted delivery design
 
+The [Cloudflare pilot architecture](../../../docs/planning/cloudflare-distribution.md)
+refines the first release path and defers a database until asynchronous builds.
+
 ## Small boundary
 
 Keep admission/catalog, generation and immutable delivery separate. Start with

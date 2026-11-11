@@ -1344,3 +1344,12 @@ receipts and product-manager, developer, reviewer, Cloudflare and designer
 roles. The owner communicates through the operator; Pi runs one explicit role
 and stops. See docs/factory/README.md and its backlog. No Paperclip dependency,
 automatic delivery, Cloudflare mutations or website redesign.
+
+## 2026-11-12 — Cloudflare distribution architecture (#8)
+
+Proposed a private R2 and Worker pilot for complete verified compiler releases,
+followed by a separate D1 and native Linux build API. Raw ZKIR output never
+fabricates compiler provenance. See docs/planning/cloudflare-distribution.md
+for API, components, trust boundaries, sequencing and qualification gates.
+A read-only Pi specialist pass and official Cloudflare documentation informed
+the design. No hosted runtime, deployment or platform qualification occurred.
