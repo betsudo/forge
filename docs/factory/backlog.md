@@ -1,15 +1,23 @@
-# Forge factory backlog
+# Forge distribution backlog
 
-The product manager proposes ordering and calendar milestones; the owner admits
-one bounded slice. GitHub issues remain canonical. This is a local planning
-queue, not a claim that these issues are ready or scheduled.
+Current batch: 2026.12 local publish/fetch. Calendar labels are planning scope,
+not a public release or a deadline. See the [contract](../../openspec/changes/hosted-publish-build-serve/proposal.md).
+GitHub anchors are existing issues; these local Fxx cards are not new issue IDs.
 
-| Order | Slice | Exit evidence |
-| --- | --- | --- |
-| 1 | Publish and fetch one real JSON 3.1 contract ([#4](https://github.com/betsudo/forge/issues/4)) | Original compiler bundle, pinned manifest digest, standard provider fetch, actual proof and negative controls. |
-| 2 | Qualify recovery and operator setup ([#5](https://github.com/betsudo/forge/issues/5), [#11](https://github.com/betsudo/forge/issues/11)) | Interrupted publication and transfer, explicit refusal and successful retry, one install-to-fetch walkthrough. |
-| 3 | Cloudflare readiness ([#8](https://github.com/betsudo/forge/issues/8)) | Reviewable storage and HTTPS plan, measured costs, access and rollback, with exact local qualification evidence. |
-| Later | Website UX milestone | Reviewed publisher/consumer journeys and accessibility criteria before implementation. |
+| Card | Owner | Outcome and exit checks | Dependency / state |
+| --- | --- | --- | --- |
+| F01 / #4 | forge-engineer; architect coordinates current Pi iteration | Document and qualify local complete compiler publication + authenticated SDK fetch. Exact manifest, actual proof/negative controls, corruption refusal/recovery, repeat publication, owned cleanup. | Ready locally; Counter JSON3.1 only initially. |
+| F02 / #8 | forge-cloudflare | Private R2 + Worker code/config proposal; immutable descriptor commit, conditional object writes, publisher/reader roles, large-file streaming and local storage-adapter tests. | F01 interface accepted; no deployment. |
+| F03 / #5, #8 | both, separate worktrees | Exact staging SDK HTTPS, auth, CORS if browser, range/conditional/slow transfer and recovery with real proofs. | F02, exact account/environment/cost/rollback approval. |
+| F04 / #8 | forge-engineer + infrastructure review | Native Linux key-build jobs, exact recipes/SRS, D1 leases/fencing/idempotence, resource and failure tests; no automatic compiler-release publication. | Publish/fetch qualified; separate admission. |
+| F05 / #11 | product manager + engineer | Installer-to-consumer operator walkthrough, observability and retention, platform qualification and reviewed release plan. | Local evidence first; publication separately authorized. |
+| Later | designer | Website publisher/consumer UX and accessibility. | Future website milestone. |
 
-Work item: outcome, acceptance, exclusions, size/risk, dependency, one issue and
-target, immutable base, owner/worktree, checks, resource limits and stop rule.
+F01 may ship as a runbook and executable qualification improvement if the
+existing API already fulfills the behavior. Reuse publish-view/verify-view/serve;
+do not add a redundant transport or fabricated compiler manifest.
+
+Every admitted card records an immutable base/head, sole mutation owner,
+worktree, selected checks, resource bounds and handoff. No Compact changes,
+hosted trial, main merge, credentials, deployment or CI acceleration. A future
+worker claims one card before editing; no shared mutable checkout.
