@@ -261,6 +261,11 @@ explains complete compiler metadata preservation, independently pinned manifests
 and exact source qualification. Bare key exports do not satisfy current SDK
 provider integrity requirements.
 
+For the first complete user workflow, follow the [Counter publish-and-fetch
+runbook](docs/providers/publish-and-fetch.md): qualify a real JSON 3.1 compiler
+bundle, pin its raw manifest, publish and audit an immutable view, then consume
+it through authenticated Node and Fetch providers with genuine proof controls.
+
 The [2026.10.1 local delivery report](docs/milestones/2026.10.1.md) records the
 exact Passport cohort, real cold/warm/recovery proof controls, request counters,
 timings and deferred platform/hosted gates. It is not a published release.

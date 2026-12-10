@@ -62,14 +62,27 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const lanes = [], controls = [];
 const api = process.env.FORGE_PROVIDER_VIEW_URL;
 const apiToken = process.env.FORGE_PROVIDER_VIEW_TOKEN;
-const apiOptions = {...options, fetchFunc:(url, init)=>fetch(url, {...init, headers:{...init.headers, Authorization:`Bearer ${apiToken}`}})};
+const withBearer = (original, credential) => {
+  const headers = new Headers(original);
+  headers.set('Authorization', `Bearer ${credential}`);
+  return headers;
+};
+const inherited = new Headers({'Range':'bytes=0-3', 'If-None-Match':'"known"'});
+const inheritedWithAuth = withBearer(inherited, token);
+assert.equal(inheritedWithAuth.get('range'), 'bytes=0-3');
+assert.equal(inheritedWithAuth.get('if-none-match'), '"known"');
+assert.equal(inheritedWithAuth.get('authorization'), `Bearer ${token}`);
+assert.equal(inherited.has('authorization'), false);
+controls.push('authenticated-header-preservation');
+const apiOptions = {...options, fetchFunc:(url, init = {})=>fetch(url,
+  {...init, headers:withBearer(init.headers, apiToken)})};
 try {
   for (const [lane, provider] of [
     ['local', new NodeZkConfigProvider(bundle, options)],
     ['http', new FetchZkConfigProvider(`${base}/plain`, options)],
     ['http-gzip', new FetchZkConfigProvider(`${base}/gzip`, options)],
     ['http-private', new FetchZkConfigProvider(`${base}/private`, {...options,
-      fetchFunc:(url, init)=>fetch(url, {...init, headers:{...init.headers, Authorization:`Bearer ${token}`}})})]
+      fetchFunc:(url, init = {})=>fetch(url, {...init, headers:withBearer(init.headers, token)})})]
     , ...(api ? [['forge-api', new FetchZkConfigProvider(api, apiOptions)]] : [])
   ]) {
     assert.equal(await provider.getArtifactRuntimeVersion(), '0.20.0');
@@ -143,7 +156,8 @@ try {
     controls.push('forge-api-auth','forge-api-head');
   }
   console.log(JSON.stringify({schema:1, manifest_sha256:anchor, lanes, controls, requests,
-    scope:'native developer-host Node providers and isolated HTTP/gzip/auth fixture; genuine proofs; not browser, TLS/CDN, production Forge provider API or Linux qualification'}));
+    forge_api_exercised: Boolean(api),
+    scope:`native developer-host Node providers and isolated HTTP/gzip/auth fixture${api ? ' plus authenticated Forge provider API' : ' only'}; genuine proofs; not browser, TLS/CDN, hosted service or Linux qualification`}));
 } finally {
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
