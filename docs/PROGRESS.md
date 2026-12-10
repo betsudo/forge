@@ -1353,3 +1353,27 @@ fabricates compiler provenance. See docs/planning/cloudflare-distribution.md
 for API, components, trust boundaries, sequencing and qualification gates.
 A read-only Pi specialist pass and official Cloudflare documentation informed
 the design. No hosted runtime, deployment or platform qualification occurred.
+
+## 2026-12-10 — F01 local publication through Pi
+
+- Signed staged spec/backlog at 274bbd2; source candidate 99f069e. Pi delivered
+  the Counter publish/fetch runbook and README link, reusing existing APIs.
+  Review led to Headers preservation assertions and accurate API receipt scope
+  in integration/providers/check.mjs. No additional artifact store or transport.
+- Fresh native macOS ARM64 Counter qualification passed 15 real proofs and
+  12 API controls over three adapter lanes, plus 16 provider publication tests,
+  built-docs and OpenSpec checks. Final byte-bound receipt and limits are indexed
+  by docs/evidence/f01-local-publication-index.json. Pinned workers were reused
+  read-only with a freshly built CLI, not a new whole-release package claim.
+- The initial passing campaign is retained but excluded as final evidence:
+  concurrent Cargo tests relinked its CLI target. The authoritative rerun uses
+  a stable private copy. A review's stale SHA was also rejected and corrected
+  with explicit head/hash admission. Final source hashes and binary hash match.
+- Pi developer: 180.283s, 14 turns, 49 tools; first review: 48.546s/9tools;
+  follow-up: 41.363s/9tools; explicit-head re-review: 22.113s/8tools. These are
+  observations, not controlled model comparisons. Private usage records remain
+  in the Git common directory; no transcripts or credentials are published.
+- Session handoffs and suggested models are in docs/factory/session-coordination.md.
+  Owner will create forge-engineer/forge-cloudflare; no sessions were dispatched.
+  Cloud deployment, Compact edits, hosted CI and shared installation/cache
+  changes remain out of scope. Owned scratch is cleaned after source capture.

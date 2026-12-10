@@ -6,7 +6,7 @@ GitHub anchors are existing issues; these local Fxx cards are not new issue IDs.
 
 | Card | Owner | Outcome and exit checks | Dependency / state |
 | --- | --- | --- | --- |
-| F01 / #4 | forge-engineer; architect coordinates current Pi iteration | Document and qualify local complete compiler publication + authenticated SDK fetch. Exact manifest, actual proof/negative controls, corruption refusal/recovery, repeat publication, owned cleanup. | Ready locally; Counter JSON3.1 only initially. |
+| F01 / #4 | forge-engineer; architect coordinates current Pi iteration | Document and qualify local complete compiler publication + authenticated SDK fetch. Exact manifest, actual proof/negative controls, corruption refusal/recovery, repeat publication, owned cleanup. | Locally qualified at 99f069e; Counter JSON3.1 only. See evidence index. |
 | F02 / #8 | forge-cloudflare | Private R2 + Worker code/config proposal; immutable descriptor commit, conditional object writes, publisher/reader roles, large-file streaming and local storage-adapter tests. | F01 interface accepted; no deployment. |
 | F03 / #5, #8 | both, separate worktrees | Exact staging SDK HTTPS, auth, CORS if browser, range/conditional/slow transfer and recovery with real proofs. | F02, exact account/environment/cost/rollback approval. |
 | F04 / #8 | forge-engineer + infrastructure review | Native Linux key-build jobs, exact recipes/SRS, D1 leases/fencing/idempotence, resource and failure tests; no automatic compiler-release publication. | Publish/fetch qualified; separate admission. |

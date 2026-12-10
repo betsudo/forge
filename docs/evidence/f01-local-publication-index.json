@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "source_head": "99f069e0dde9592c4996ffe33714ed729264b379",
+  "status": "local-slice-qualified",
+  "authoritative_receipt": "docs/evidence/f01-local-publication-final-20261210.json",
+  "receipts": {
+    "docs/evidence/f01-local-publication-20261210.json": "879220562083c60d215b7004dffb2428a8c92b7b0f9d1c2aabe36cf0293522ea",
+    "docs/evidence/f01-local-publication-final-20261210.json": "235d6334887beb4e01398f1dc856f2428fcc853b95abc0facebabd3ddd7d7ab3"
+  },
+  "source_review": {
+    "head": "99f069e0dde9592c4996ffe33714ed729264b379",
+    "status": "no blockers in narrow source diff",
+    "files": {
+      "README.md": "dd4abe357592cf869e4a666082f310c474dc940864447adbdeca6bcb9dab7a41",
+      "docs/providers/publish-and-fetch.md": "e33e6d4388dde77fc7d1e2676d02c20c10d47dccba40dab7b6850d29ee1d4f23",
+      "integration/providers/check.mjs": "29f9cd5c321c0013b6e9166fa5367617f0c19656383ec8faf3a647bd94c872b6"
+    }
+  },
+  "checks": {
+    "provider_view_tests_passed": 16,
+    "real_proofs_per_final_campaign": 15,
+    "api_controls": 12,
+    "adapter_lanes": 3,
+    "built_docs": "passed",
+    "openspec": "passed"
+  },
+  "tool_cohort": "Fresh CLI built from this unchanged Rust source with Nix Rust1.98.1; prebuilt pinned zk workers from xywbgzg14vn44qpqdlxk7v7bd36vbwa9 package. Exact binary digests in final receipt. Not a new complete release-package qualification.",
+  "initial_receipt_limit": "Initial successful proof campaign ran while Cargo tests could relink the same CLI target. It is historical and not the final byte-bound qualification. Final run used a private stable binary copy after all builds/tests finished.",
+  "review_limit": "First follow-up review incorrectly reported the old roadmap SHA; rejected as exact-head evidence. Final review used explicit head/file-hash admission and operator revalidated those hashes.",
+  "scope": "native macOS ARM64 Counter fixture, Compact0.35.0 JSON3.1 and SDK5.0.0-rc.2; no Compact edits, cloud deployment, arbitrary-contract/Linux/browser/TLS/CDN qualification",
+  "pi_runs": [
+    {
+      "role": "developer",
+      "elapsed_seconds": 180.283,
+      "status": "completed",
+      "turns": 14,
+      "tool_calls": 49,
+      "tool_errors": 1,
+      "usage": {
+        "input": 91630,
+        "output": 8272,
+        "cacheRead": 975872,
+        "cacheWrite": 0
+      },
+      "head_before": "274bbd267d006c1544d5c3726585b2138b4a5de3",
+      "head_after": "274bbd267d006c1544d5c3726585b2138b4a5de3"
+    },
+    {
+      "role": "reviewer",
+      "elapsed_seconds": 48.546,
+      "status": "completed",
+      "turns": 4,
+      "tool_calls": 9,
+      "tool_errors": 0,
+      "usage": {
+        "input": 15488,
+        "output": 2222,
+        "cacheRead": 27008,
+        "cacheWrite": 0
+      },
+      "head_before": "274bbd267d006c1544d5c3726585b2138b4a5de3",
+      "head_after": "274bbd267d006c1544d5c3726585b2138b4a5de3"
+    },
+    {
+      "role": "reviewer",
+      "elapsed_seconds": 41.363,
+      "status": "completed",
+      "turns": 10,
+      "tool_calls": 9,
+      "tool_errors": 0,
+      "usage": {
+        "input": 13299,
+        "output": 1741,
+        "cacheRead": 75904,
+        "cacheWrite": 0
+      },
+      "head_before": "99f069e0dde9592c4996ffe33714ed729264b379",
+      "head_after": "99f069e0dde9592c4996ffe33714ed729264b379"
+    },
+    {
+      "role": "reviewer",
+      "elapsed_seconds": 22.113,
+      "status": "completed",
+      "turns": 4,
+      "tool_calls": 8,
+      "tool_errors": 0,
+      "usage": {
+        "input": 12593,
+        "output": 866,
+        "cacheRead": 12672,
+        "cacheWrite": 0
+      },
+      "head_before": "99f069e0dde9592c4996ffe33714ed729264b379",
+      "head_after": "99f069e0dde9592c4996ffe33714ed729264b379"
+    }
+  ]
+}
