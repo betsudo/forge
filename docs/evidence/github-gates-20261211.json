@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "issue": "https://github.com/betsudo/forge/issues/72",
+  "as_of": "2026-12-11",
+  "scope": "Read-only GitHub gates/branch-protection and source audit; documentation-only publication",
+  "remote_default_branch": "main",
+  "remote_head": "1c11aa053ba5dc5f24464425c0d84b934d38d123",
+  "remote_tree": "9acbc86f237cf0e7b08b0db2a1afa074c8bea005",
+  "accepted_local_delivery": "35e4ef33c47cd5937e2a40f3316c85783ccd4065",
+  "local_ahead_commits": 23,
+  "local_changed_paths": 66,
+  "workflow_and_policy_bytes_equal": true,
+  "classic_main_protected": false,
+  "classic_protection_response": "404 Branch not protected",
+  "effective_main_rules": [],
+  "repo_including_parent_rulesets": [],
+  "graphql_main_branch_protection_rule": null,
+  "organization_ruleset_inventory": "unknown:403 plan/visibility restriction",
+  "required_contexts": [],
+  "observed_app": {
+    "id": 15368,
+    "slug": "github-actions"
+  },
+  "actions_defaults": {
+    "token": "read",
+    "can_approve_reviews": false,
+    "allowed_actions": "all",
+    "sha_pinning_required_setting": false,
+    "fork_approval": "first_time_contributors"
+  },
+  "merge_methods_enabled": [
+    "merge",
+    "squash",
+    "rebase"
+  ],
+  "auto_merge_enabled": true,
+  "pages": {
+    "has_pages": false,
+    "observed_runs": 0
+  },
+  "wiki": "has_wiki=true; authenticated Git unavailable; initialization/access unverified",
+  "current_integrity_startup_failure_count": 11,
+  "example_startup_failure_run": "https://github.com/betsudo/forge/actions/runs/48679262081",
+  "startup_failure_cause": "Original REST snapshot did not expose cause; later public GitHub annotations for48745237868 and48679262081 confirm default public-repository Actions event policy blocks pull_request_target before jobs. Other historical runs not individually re-opened.",
+  "main_quality_run": "https://github.com/betsudo/forge/actions/runs/48664676453",
+  "main_quality_results": {
+    "checks": "success",
+    "Forge quality gate": "success",
+    "real-proofs": "skipped"
+  },
+  "followups": {
+    "GATE-1": 73,
+    "GATE-2": 74,
+    "GATE-3": 75,
+    "GATE-4": "corrected documentation in this PR"
+  },
+  "safe_audit_hashes": {
+    "engineering": "1d39ffc1e36fb3ffe3db0d013f48e633956ebc1ef66651e5e48309d42eb942ec",
+    "cloudflare": "9dd63e18a263b864220d228c77a8a24d6eee278beb6b5a9d722b821c440748c7"
+  },
+  "private_raw_evidence": "retained by operators; not published",
+  "policy_mutations": false,
+  "manual_dispatches_or_reruns": false,
+  "limits": [
+    "Snapshot must be refreshed before activation; no inferred org-wide policy absence",
+    "Historical or startup-failed checks are not a fresh policy verdict",
+    "Local artifacts/harness proof acceptance is not continuous hosted enforcement",
+    "Private original probes/refusals retained; final fixture/errexit checks are distinct from earlier preparation mistakes"
+  ],
+  "read_only_audit_native_builds_or_proofs": false,
+  "documentation_validation_static_site_build": true,
+  "startup_failure_diagnostic_runs": [
+    "https://github.com/betsudo/forge/actions/runs/48745237868",
+    "https://github.com/betsudo/forge/actions/runs/48679262081"
+  ],
+  "official_event_policy": "https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target"
+}

@@ -1,6 +1,11 @@
 # Review and CI quality gates
 
-Prepared locally; not pushed or activated in GitHub. No settings were changed.
+The workflows are present on published main and have executed in GitHub.
+As audited on 2026-12-11, main has no effective branch protection or required
+checks; recent integrity startup failures are also unresolved. The settings
+below describe the intended activation policy, not current enforcement.
+See the [timestamped live audit](github-gates.md). This documentation change
+does not change repository settings.
 Inspired by midnight-did at revision `4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550`:
 [trusted-base integrity](https://github.com/midnightntwrk/midnight-did/blob/4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550/.github/workflows/pr-commit-integrity.yml),
 [PR checks](https://github.com/midnightntwrk/midnight-did/blob/4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550/.github/workflows/pr-check.yml),
@@ -38,14 +43,20 @@ not an independent GPG key allowlist. DCO is an attestation, not legal verificat
 
 ## Owner activation and repository rules
 
-The introduction PR is a bootstrap boundary: its base does not yet contain this
-verifier, so the trusted-base job cannot pass until the reviewed verifier lands
-on the base. Do not work around this by executing PR code in the target workflow.
-After owner-authorized delivery, configure main-branch rules to require:
+Historical bootstrap boundary: the original introduction PR could not run the
+new verifier from its older trusted base. The verifier is now on published main;
+the live audit now records a default Actions event-policy restriction from
+run annotations. Never work around
+the trusted-base boundary by executing PR code in the target workflow.
+After resolving the live audit and authorizing activation, review main rules:
 
-1. PRs, an independent approval, dismissal of stale approvals and approval of the
-   latest push. Assign actual owners/teams to CODEOWNERS before requiring code-owner
-   review, especially for workflows, policies and compatibility pins.
+1. Require PRs. Choose the independent-review identity policy in
+   [#73](https://github.com/betsudo/forge/issues/73) before requiring an approval
+   count. A distinct eligible account is needed for required GitHub approval;
+   current same-account chats cannot supply it. Stale-approval dismissal and
+   latest-push approval apply to that selected approval mode. A future trusted
+   independent-review status is an alternative design, not an existing gate.
+   Assign accepting owners/teams to CODEOWNERS before requiring their review.
 2. `PR integrity gate` and `Forge quality gate`, from GitHub Actions; require
    branches up to date. Optional manual proof jobs are not permanently required.
 3. Signed commits; no force pushes or deletion; rules apply to admins with minimal

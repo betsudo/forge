@@ -15,6 +15,14 @@ store at `~/.midnight-zkir-forge`.
 
 [Documentation site](https://curly-adventure-gken1jg.pages.github.io/) (GitHub sign-in and repository access required).
 
+## Documentation
+
+Start with the [documentation home](docs/README.md),
+[local MVP operating guide](docs/local-mvp.md),
+[delivery/review standard](docs/delivery-sdlc.md) and
+[live GitHub gates audit](docs/github-gates.md). The guides distinguish published
+source from the separately accepted local MVP.
+
 ## Supported profiles
 
 | Selector | JSON format | Official backend |
