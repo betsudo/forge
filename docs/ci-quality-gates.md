@@ -45,7 +45,8 @@ not an independent GPG key allowlist. DCO is an attestation, not legal verificat
 
 Historical bootstrap boundary: the original introduction PR could not run the
 new verifier from its older trusted base. The verifier is now on published main;
-today's startup failures have a separately unverified cause. Never work around
+the live audit now records a default Actions event-policy restriction from
+run annotations. Never work around
 the trusted-base boundary by executing PR code in the target workflow.
 After resolving the live audit and authorizing activation, review main rules:
 

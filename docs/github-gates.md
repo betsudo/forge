@@ -12,7 +12,7 @@ The [safe evidence summary](evidence/github-gates-20261211.json) binds the audit
 | Priority | Finding | Disposition |
 | --- | --- | --- |
 | P1 / GATE-1 | Main has no enforced PR, review, status-check or signature gate | [#73: activation proposal](https://github.com/betsudo/forge/issues/73); separate authorization and review-mode decision |
-| P2 / GATE-2 | Latest 11 integrity metadata runs failed to start, with no job/check verdict | [#74: diagnose availability](https://github.com/betsudo/forge/issues/74); cause unverified |
+| P2 / GATE-2 | Integrity runs are blocked before jobs by GitHub's default public-repository event policy | [#74: restore availability](https://github.com/betsudo/forge/issues/74); annotation diagnosis added below |
 | P2 / GATE-3 | New local MVP tests are not selected by the default check entry/workflows | [#75: product-publication coverage](https://github.com/betsudo/forge/issues/75); local qualification remains valid, implementation remains unpublished |
 | P3 / GATE-4 | Old quality-policy opening said workflows were not published | Corrected by this documentation change; workflow availability and merge enforcement now separated |
 
@@ -27,7 +27,8 @@ The [safe evidence summary](evidence/github-gates-20261211.json) binds the audit
 | Signed commits, stale/last-push/codeowner/conversation, force/delete, queue | Not enabled by main rules; no CODEOWNERS file | These intended delivery policies are not server-enforced |
 | Bypass actors | No active rule/bypass list to inspect | Do not describe this as an effective no-bypass policy |
 | Merge/rebase/squash and auto-merge | All enabled; automatic branch deletion enabled; update-branch disabled | Merge method must be selected deliberately to preserve reviewed signed history |
-| Actions policy | Repo/org enabled; all actions allowed; no SHA-pinning mandate | Inspected workflow references are pinned, but settings alone do not mandate future pins |
+| Actions action-source settings | Repo/org enabled; all actions allowed; no SHA-pinning mandate | Inspected workflow references are pinned, but settings alone do not mandate future pins |
+| Event-trigger policy | Public run annotations block `pull_request_target` under the default policy | Action-source permission does not imply this trigger is allowed |
 | Token/review defaults | Repo/org default token read; workflow review approval disabled; first-time fork contributor approval | Useful defaults; each workflow's own permissions still require review |
 | Web commit signoff | Enabled | A signoff checkbox is not DCO relevance, OpenPGP or merge enforcement |
 
@@ -77,8 +78,13 @@ Docker/DID proof acceptance, and the documentation PR does not introduce that co
   optional `real-proofs` skipped. Integrity does not trigger on push.
 - Latest 11 PR-integrity metadata events on 2026-12-11, including
   [48679262081](https://github.com/betsudo/forge/actions/runs/48679262081), ended
-  `startup_failure` with zero jobs/check-runs. REST did not expose a cause.
-  This is no new policy execution, rather than a missing-issue/GPG verdict.
+  `startup_failure` with zero jobs/check-runs. REST did not expose a cause
+  during the original read-only snapshot. Later public-page inspection of that
+  example and [the new documentation PR run48745237868](https://github.com/betsudo/forge/actions/runs/48745237868)
+  exposed the same annotation: GitHub's default public-repository Actions event
+  policy blocks `pull_request_target`. This is a startup-policy restriction, not
+  an issue/GPG verdict from the verifier. Other historical runs were not each
+  reopened; their identical cause is not independently asserted.
 - PR49 at `f7a86b93633dddc0e10d42ca751622dedf7cf8cc` had historical green
   integrity/quality/installer checks against an older event/base and zero reviews;
   it remains draft. These are not current-main integration approval.
@@ -95,9 +101,15 @@ provenance and observed results.
 
 ## Recommended activation sequence
 
-1. Resolve [#74](https://github.com/betsudo/forge/issues/74): inspect actual startup
-   diagnostics and qualify a current real integrity job. Preserve the trusted-base
-   boundary; do not weaken checks or blindly retry to obtain green.
+1. Resolve [#74](https://github.com/betsudo/forge/issues/74): review the confirmed
+   default event-policy restriction and the separately authorized configuration
+   or design change, then qualify a current real integrity job. GitHub documents
+   enforcement for affected public repositories from December2,2026. Preserve
+   exact trusted-base metadata verification and read-only permissions. Do not
+   replace the verifier with PR-controlled code or broadly relax other protections
+   to obtain green. This audit applies no Actions event-policy exception.
+   See [secure use and default policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)
+   and [Actions policies](https://docs.github.com/en/actions/concepts/about-actions-policies).
 2. Review one concrete **repository-level main** policy under
    [#73](https://github.com/betsudo/forge/issues/73): require PRs, healthy exact
    `PR integrity gate` and `Forge quality gate` contexts from GitHub Actions,
