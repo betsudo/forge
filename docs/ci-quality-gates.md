@@ -1,6 +1,11 @@
 # Review and CI quality gates
 
-Prepared locally; not pushed or activated in GitHub. No settings were changed.
+The workflows are present on published main and have executed in GitHub.
+As audited on 2026-12-11, main has no effective branch protection or required
+checks; recent integrity startup failures are also unresolved. The settings
+below describe the intended activation policy, not current enforcement.
+See the [timestamped live audit](github-gates.md). This documentation change
+does not change repository settings.
 Inspired by midnight-did at revision `4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550`:
 [trusted-base integrity](https://github.com/midnightntwrk/midnight-did/blob/4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550/.github/workflows/pr-commit-integrity.yml),
 [PR checks](https://github.com/midnightntwrk/midnight-did/blob/4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550/.github/workflows/pr-check.yml),
