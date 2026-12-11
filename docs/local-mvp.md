@@ -135,7 +135,7 @@ an anonymous volume.
   --params-dir /explicit/zk-params \
   --prover /explicit/prove-did-fixture \
   --prover-sha256 TRUSTED_64_HEX_BINARY_SHA256 \
-  --forge-image midnight-zkir-forge:immutable-8ac53e2 \
+  --forge-image sha256:LOADED_NATIVE_IMAGE_ID \
   --work "$PWD/.local/local-mvp-RUN" \
   --output "$PWD/.local/local-mvp-up.json"
 ```
@@ -150,7 +150,7 @@ time. Publish each ready set with:
   --source /explicit/midnight-did --compiler-dir /explicit/compact-0.31.1 \
   --params-dir /explicit/zk-params --prover /explicit/prove-did-fixture \
   --prover-sha256 TRUSTED_64_HEX_BINARY_SHA256 \
-  --forge-image midnight-zkir-forge:immutable-8ac53e2 \
+  --forge-image sha256:LOADED_NATIVE_IMAGE_ID \
   --work "$PWD/.local/local-mvp-RUN" \
   --output "$PWD/.local/deactivate-publication.json" \
   --bundle-id FULL_64_HEX_BUNDLE_ID
@@ -177,7 +177,7 @@ Stop only the owned project (no `--volumes` and no prune):
   --source /explicit/midnight-did --compiler-dir /explicit/compact-0.31.1 \
   --params-dir /explicit/zk-params --prover /explicit/prove-did-fixture \
   --prover-sha256 TRUSTED_64_HEX_BINARY_SHA256 \
-  --forge-image midnight-zkir-forge:immutable-8ac53e2 \
+  --forge-image sha256:LOADED_NATIVE_IMAGE_ID \
   --work "$PWD/.local/local-mvp-RUN" \
   --output "$PWD/.local/local-mvp-down.json"
 ```
@@ -209,7 +209,7 @@ Dependencies are installed only inside Docker.
   --source /explicit/midnight-did --compiler-dir /explicit/compact-0.31.1 \
   --params-dir /explicit/zk-params --prover /explicit/prove-did-fixture \
   --prover-sha256 TRUSTED_64_HEX_BINARY_SHA256 \
-  --forge-image midnight-zkir-forge:immutable-8ac53e2 \
+  --forge-image sha256:LOADED_NATIVE_IMAGE_ID \
   --work "$PWD/.local/local-mvp-test-UNIQUE" \
   --output "$PWD/.local/local-mvp-protocol-test.json"
 ```

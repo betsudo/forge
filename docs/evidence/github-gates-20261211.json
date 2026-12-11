@@ -61,11 +61,12 @@
   "private_raw_evidence": "retained by operators; not published",
   "policy_mutations": false,
   "manual_dispatches_or_reruns": false,
-  "new_proofs_or_builds": false,
   "limits": [
     "Snapshot must be refreshed before activation; no inferred org-wide policy absence",
     "Historical or startup-failed checks are not a fresh policy verdict",
     "Local artifacts/harness proof acceptance is not continuous hosted enforcement",
     "Private original probes/refusals retained; final fixture/errexit checks are distinct from earlier preparation mistakes"
-  ]
+  ],
+  "read_only_audit_native_builds_or_proofs": false,
+  "documentation_validation_static_site_build": true
 }

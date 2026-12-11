@@ -37,8 +37,8 @@ release that did not occur.
    base, issue/contract/config, test/artifact identity and limitations. Keep prior
    rejected verdicts and failure costs. Changed source or integration premises
    require scoped re-review, not relabeling old evidence.
-7. Publish the [canonical effort report](factory/metrics.md) under the PR and
-   issue through the authorized operator. Count unique native leaf identities
+7. Publish the [canonical effort report](factory/metrics.md) under the issue
+   through the authorized operator, and under the PR once it exists. Count unique native leaf identities
    once across summaries/parents/children. Process completion is not acceptance.
 8. When publication is authorized, open a **draft PR** with its issue, validation,
    reviewer evidence and limits. Promote or merge only under the applicable owner
