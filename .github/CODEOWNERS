@@ -1,0 +1,40 @@
+# Forge repository owners. Last matching pattern replaces earlier owner lists.
+# Both accounts currently have verified repository admin access. No teams exist.
+# Main review requirements are configured separately in repository rulesets.
+# Owning a path does not let a PR author approve their own PR.
+
+# Catch-all protects new files as well as today's inventory.
+* @yshyn-iohk @patextreme
+
+# Governance, trusted CI, automation and the ownership file itself.
+/.github/ @yshyn-iohk @patextreme
+/.github/CODEOWNERS @yshyn-iohk @patextreme
+/.githooks/ @yshyn-iohk @patextreme
+/.pi/ @yshyn-iohk @patextreme
+/AGENTS.md @yshyn-iohk @patextreme
+/CONTRIBUTING.md @yshyn-iohk @patextreme
+/SPEC.md @yshyn-iohk @patextreme
+/SKILL.md @yshyn-iohk @patextreme
+/openspec/ @yshyn-iohk @patextreme
+
+# Native code, isolated backend graphs and compatibility pins.
+/src/ @yshyn-iohk @patextreme
+/workers/ @yshyn-iohk @patextreme
+/Cargo.toml @yshyn-iohk @patextreme
+/Cargo.lock @yshyn-iohk @patextreme
+/flake.nix @yshyn-iohk @patextreme
+/flake.lock @yshyn-iohk @patextreme
+/build.rs @yshyn-iohk @patextreme
+
+# Tests, provider integrations, packaging and operating documentation.
+/tests/ @yshyn-iohk @patextreme
+/integration/ @yshyn-iohk @patextreme
+/benchmarks/ @yshyn-iohk @patextreme
+/fixtures/ @yshyn-iohk @patextreme
+/examples/ @yshyn-iohk @patextreme
+/scripts/ @yshyn-iohk @patextreme
+/container/ @yshyn-iohk @patextreme
+/docs/ @yshyn-iohk @patextreme
+/bootstrap.sh @yshyn-iohk @patextreme
+/compose.yaml @yshyn-iohk @patextreme
+/zkir-forge-installer.sh @yshyn-iohk @patextreme

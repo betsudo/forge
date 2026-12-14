@@ -30,3 +30,8 @@ OpenPGP signature. PR titles are conventional too; use the PR template. Local
 hooks help, while the trusted-base GitHub gate enforces every PR commit after
 owner-authorized activation. Required branch settings are documented separately;
 local workflow files alone cannot prevent merging.
+
+Branch targets, zero-approval ownership routing, required contexts and the narrow
+metadata event policy are defined in the [branch governance guide](docs/branch-protection.md).
+Versioned configuration is an intended payload; actual enforcement requires
+API apply/readback and current real check evidence.
