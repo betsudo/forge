@@ -2,12 +2,13 @@
 
 Use named repository rulesets with explicit branch targets and empty bypass
 lists. Main/default and one-level release/* have separate review parameters;
-the main approval choice is an explicit owner preference. Code owners are
+the owner explicitly selected zero required approvals on 2026-12-14. Code owners are
 @yshyn-iohk and @patextreme, both observed administrators, with no invented
 team/expertise. File ownership routes review; enforcement is a separate rule.
 A zero approval count must also disable code-owner and last-push approval
-requirements to avoid a hidden distinct-actor dependency. Release review may
-require a distinct eligible code owner. PR authors cannot approve themselves.
+requirements to avoid a hidden distinct-actor dependency. Both main and release targets use zero required approvals with code-owner and
+last-push approval disabled. Independent source review remains process evidence,
+not an enforced automated review status. PR authors cannot approve themselves.
 
 Required contexts are PR integrity gate and Forge quality gate, App15368,
 strictly up to date. No optional real-proofs, path-filtered installer, Pages,

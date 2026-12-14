@@ -1,6 +1,6 @@
 - [x] Refresh live branches/rules/policies/real-owner eligibility and preserve snapshots.
 - [x] Prepare exact CODEOWNERS and alternative main/release/event-policy payloads.
-- [ ] Resolve explicit owner main-approval preference and freeze final configuration.
+- [x] Resolve explicit owner zero-approval preference for protected branches and freeze final configuration.
 - [ ] Independently review exact governance source and settings payloads.
 - [ ] Apply narrow event-policy exception and qualify actual current integrity/quality jobs.
 - [ ] Activate selected main/release rules, read back effective contexts/flags/bypass/targets.
