@@ -1377,3 +1377,17 @@ the design. No hosted runtime, deployment or platform qualification occurred.
   Owner will create forge-engineer/forge-cloudflare; no sessions were dispatched.
   Cloud deployment, Compact edits, hosted CI and shared installation/cache
   changes remain out of scope. Owned scratch is cleaned after source capture.
+
+## 2026-12-16 — hosted registry deployment automation
+
+- Preparing a focused publication of already reviewed hosted-registry source,
+  its two validation/storage helpers and stdlib publishing client from local
+  source0778cb4/deployedab038. Unrelated native/factory changes are not imported.
+- Added credential-free hosted checks to the existing required quality gate,
+  strict main/source/build guards and a serialized production job. Main runs
+  cannot cancel an admitted deployment; PR cancellation remains available.
+- Isolated a supported Node24.22.3 Nix toolchain for cf1.1.0; root/native pins
+  remain unchanged. No provisioning, DB migration/reset or app-secret transfer.
+- Local build/dry-run,27selected protocol/UI,4guard and32Python checks,
+  workflow lint and specification checks pass. Independent review, environment/token setup, source PR and actual Actions
+  deployment remain pending. External full-artifact campaigns are separate.

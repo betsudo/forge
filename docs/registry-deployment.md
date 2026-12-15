@@ -1,0 +1,104 @@
+# Hosted registry deployment
+
+The production service is [zkir.download](https://zkir.download). Changes to this
+hosted slice deploy automatically from `main` after the existing quality gate
+and the hosted-registry checks pass. Customer artifact publishing from GitHub CI
+is a separate feature tracked in [issue84](https://github.com/betsudo/forge/issues/84).
+
+## Pipeline
+
+1. Pull requests and main pushes build the pinned Cloudflare package and execute
+   protocol/UI, source/publication/client and deployment-guard checks without a
+   production token. The required **Forge quality gate** also requires these
+   registry checks; the existing native checks remain intact.
+2. A production job is eligible only for a same-repository push to `main` after
+   that gate succeeds. It checks out that exact commit, rebuilds/tests without
+   credentials, validates the built account/domain/bindings and checks current
+   remote main before mutation. A newer main commit refuses the queued update.
+3. The final deploy step alone receives `CLOUDFLARE_API_TOKEN`. It uses pinned
+   `cf1.1.0`, `--prebuilt --no-provision`, no `--force` and no secrets file. The
+   existing app secrets are explicitly declared by name and inherited by the
+   pinned deployment library; their values stay in Cloudflare.
+4. Read-only live checks verify the landing/guide, anonymous private-route denial
+   and the original DID compiler-manifest hash. The Actions summary records the
+   source and returned Worker version. This is not a real OAuth login, customer
+   publishing, fresh SDK all-circuit or proof-generation qualification.
+
+Production jobs serialize without cancelling an admitted update. Main workflow
+runs also avoid cancellation; only superseded PR runs cancel. This serializes
+this pipeline, not unrelated manual operators. Keep manual deployments quiet
+while CI is deploying. A main update racing after the freshness check may be
+followed by a newer successful deployment; there is no cross-system atomic lock.
+
+## Production environment
+
+Create a GitHub environment named **production**, with deployment branches set
+explicitly to **main only**, no required reviewer (owner selected automatic
+main deployments), and administrator protection bypass disabled. Preserve all
+existing branch rules and mandatory check names.
+
+Environment variable:
+
+- `CLOUDFLARE_ACCOUNT_ID`: `3244a89b22728bb80d312fc329a4b278` (public identifier).
+
+Environment secret:
+
+- `CLOUDFLARE_API_TOKEN`: dedicated account-owned token for this pipeline.
+
+Prefer **Workers Editor** scoped only to existing Worker `forge-registry`.
+Custom-domain synchronization may also need **Workers Routes Write** and zone
+read permission scoped only to `zkir.download`. Do not grant platform-wide admin,
+worker creation/deletion, DNS editing, D1 row access or R2 object access. Existing
+bindings do not require direct database/storage permissions for deployment.
+A token that can deploy code can indirectly exercise the Worker's data bindings;
+protect and rotate it accordingly.
+
+The owner creates/enters this credential directly in Cloudflare/GitHub, never in
+chat, a tracked file or build output. No app GitHub OAuth client/server secret is
+copied to GitHub. Missing authority fails closed; do not broaden permissions
+silently to make a run green. See current [granular permission guidance](https://developers.cloudflare.com/workers/authorization/)
+and [cf CI authentication](https://developers.cloudflare.com/cf/ci/).
+
+## Toolchain and test scope
+
+Run development commands through `./bootstrap.sh`. The registry adds a separate
+locked `integration/cloudflare/toolchain` Nix shell because cf's declared engine
+range excludes the older root Node pin. It supplies supported Node24.22.3; root
+Rust/native worker, serialization and parameter pins remain unchanged.
+
+Install/build with:
+
+```sh
+./bootstrap.sh -- nix develop --no-update-lock-file ./integration/cloudflare/toolchain -c bash -c '
+  set -euo pipefail
+  cd integration/cloudflare
+  npm ci --ignore-scripts --no-audit --no-fund
+  node_modules/.bin/cf build
+  node_modules/.bin/cf deploy --prebuilt --dry-run --no-provision
+'
+```
+
+The fast suite explicitly excludes two **external qualified-artifact** campaigns:
+`publish both existing qualified v3 exports...` requires real export fixtures;
+`original DID compiler bundle...` requires the full independently verified DID
+bundle and SDK dependencies. It executes all other current protocol/UI tests,
+including signature, alias race, live-key, malformed inventory and source tests.
+It must not claim those two expensive campaigns ran in CI. Their real existing
+qualification evidence is separate from cached dependencies or fast test results.
+
+## Failure and recovery
+
+There is no automatic database migration, reset, prototype deletion, resource
+provisioning or artifact regeneration in deployment. Existing production data,
+GitHub publisher allowlist and named bindings must remain unchanged.
+
+A failed deploy command can have an uncertain remote outcome; a failed smoke
+check can follow an already-live version. Inspect the Actions log/summary and
+Cloudflare deployment/version history before retrying. Do not equate a failed
+job with a rollback. A rollback must select a known compatible prior Worker
+version explicitly, verify bindings/schema compatibility and run the same
+read-only smoke checks. Rolling code back does not roll database or R2 data back.
+
+A source PR or configured environment is not proof of a successful CI deployment.
+Record actual main/run/version and live readback after the production credential
+is installed and the first rollout has completed.

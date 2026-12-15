@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "code_head": "ab0387330bd15c8023aa561db5d6ce712a826bd5",
+  "base": "23920a48da29e9b61d7030904281087c6cab7a2e",
+  "worker_version": "abdc0037-f9e2-4577-a720-e593fb55c37d",
+  "origin": "https://zkir.download",
+  "status": "Paid-plan source publication and selected real SDK reads qualified; exact disposable publication cleaned; original data preserved",
+  "source_static_review": {
+    "sha256": "f28cd9764cddaf9e1dd47b0fbe8556e36e2a64401c5f2b3d22f5a5b1fecfe550",
+    "result": "PASS"
+  },
+  "checks": {
+    "current_source_python": 13,
+    "publication_python": 12,
+    "selected_workerd_ui": 28,
+    "unchanged_client_component_python": 23,
+    "unchanged_legacy_component_python": 7,
+    "no_generation_or_proofs": true
+  },
+  "evidence_sha256": {
+    "final-frozen-checks.log": "15ac8b91317a10c49cc03a0b2b26a4edded399659b3588b4d4eac80449e412ba",
+    "negative-control.json": "ee06fc7c532a69e153adbb855f9ba8bf4382ab0f885f1d01c001a8793b52854b",
+    "live-browser-checks.json": "38516c3130cb7b867d84cd7873a24941e9f6f6174cf5b6f1f315a8f196b72798",
+    "cloudflare-resource-diagnosis.json": "2721bcdc2a84e5d796f8c961c7d53ab85fc46668e629c8982159441e4f582d18",
+    "prototype-audit.json": "6c9dab7d1db137f65a02b1d0ce95e4015a20361a1173049ef851bf2e9ae161e6",
+    "prototype-cleanup.json": "e299f4fafbee5d971af6e5d907e027c7c4f77931aff0e7d8a89ad0d027b7095d",
+    "live-qualification-initial-failed.json": "e414bd4d390271e869218aeebe6bc4041b61b166ed10e96f99a5b928ec8b6368",
+    "live-qualification-resume-failed.json": "8fe42b69ef691713c0a2ca1bc22df85d5746ae6ec496daa3ce01caf9c1124da4",
+    "workers-paid-activation.json": "a007b3fb994637179d5ada66db476a2dfd08afe4c580bc0f58fb7f46c0d2e575",
+    "live-qualification-paid.json": "a33753a1b295cc7550466ce2bfa44a7ef8c30d89157406365a7ff6a6242257d0",
+    "live-source-provenance-paid.json": "022183d66a3e4023e88fd7ed9b90b3f1dd65a22d6b59fa7e3e8c6be402e7d52c",
+    "live-sdk-selected-paid.json": "4ce2390149b1be978b68c3f855cfa0f8e581a2c9d86f57fbd61914f1e462b192",
+    "live-http-events-paid.jsonl": "b713873b144f4f89a3a35f224ed5a8cc3a79e3583fdba7513cc5ff01e1d316ca",
+    "prototype-cleanup-paid.json": "3a53f19ef4410d5a005a58735e0b1f4b078234d810de42da40d56d2f7821994f",
+    "paid-source-independent-corroboration.json": "33085c8b1fa5bb764d72d7360820de2089aec64915f56256e83ab12d59e1f4a8"
+  },
+  "ux_pilot": {
+    "url": "https://uxpilot.ai/a/ui-design?page=2Y3zdOAC5iWyYDfafcku",
+    "screen": "Publication Library",
+    "runs": 1,
+    "credits": 20
+  },
+  "limitations": [
+    "Best-effort lexical imports do not prove compiler dependency closure or reproduced builds.",
+    "Two failed Free-plan invocations and their exact cleanup remain historical evidence; paid-plan success uses separately executed checks.",
+    "Paid source qualification uses genuine ZKIR3.1 DID artifacts and selected circuit retrieval through SDK5/6, not a fresh ZKIR3.0 source publication, all-circuit SDK read, proof or transaction-era compatibility test.",
+    "Actual secondary GitHub OAuth and live key page succeeded; no live browser key was minted. Operator qualification keys were scoped, revoked, and their local files removed.",
+    "Paid base fee excludes usage; no CPU override, spending limit, security feature activation or unrelated paid product is claimed.",
+    "Existing v1 DID and all original compiler bytes and pinned backend graphs remain unchanged."
+  ],
+  "paid_plan": {
+    "base_usd_per_month": 5,
+    "usage_extra": true,
+    "user_completed_purchase": true,
+    "root_purchase_actions": 0,
+    "explicit_cpu_override": null
+  },
+  "paid_qualification": {
+    "publication_id": "b58aa4e03ccec328f5655d05da5358ddecbee2bb31be5d77964e8920563dd5f6",
+    "file_count": 56,
+    "total_bytes": 97442955,
+    "source_files": 2,
+    "source_bytes": 32484,
+    "import_edges": 3,
+    "source_file_then_source_dir_same_id": true,
+    "compiler_manifest_sha256": "f3267b83f5d71ef921643bb79cb7c625d9eab1607a234d925be0a8dd569e0d18",
+    "sdk_versions": [
+      "5.0.3",
+      "6.0.0"
+    ],
+    "selected_circuit": "deactivate",
+    "sdk_artifacts_each": [
+      "prover",
+      "verifier",
+      "binary_ir"
+    ],
+    "runtime_version": "0.21.0",
+    "default_integrity": "require",
+    "wrong_pin_rejected_each": true,
+    "fresh_key_mint_method": "scoped operator D1 insertion; not browser-key qualification",
+    "own_test_key_revoked": true,
+    "native_generation_or_proofs": 0,
+    "source_zkir_version": "3.1"
+  },
+  "failed_free_cleanup": {
+    "removed_objects": 24,
+    "removed_bytes": 76163388,
+    "preserved_objects": 118,
+    "preserved_contracts": 1,
+    "preserved_legacy_sets": 13,
+    "all_test_keys_revoked": true,
+    "original_credentials_preserved": true
+  },
+  "cloud_cleanup": {
+    "status": "PASS",
+    "removed_objects": 56,
+    "removed_bytes": 97442955,
+    "preserved_objects": 118,
+    "preserved_contracts": 1,
+    "preserved_legacy_sets": 13,
+    "all_test_keys_revoked": true,
+    "original_credentials_preserved": true
+  },
+  "security_roadmap": "https://github.com/betsudo/forge/issues/89"
+}

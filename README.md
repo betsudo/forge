@@ -282,3 +282,12 @@ portable distributions retain identical command bytes. Both names intentionally
 print `zkir-forge ...` for help/version. Scripts parsing the previous legacy
 version prefix must update; the executable alias preserves invocation, not that
 display prefix.
+
+## Hosted artifact registry
+
+[zkir.download](https://zkir.download) serves public, signed Midnight contract
+bundles to applications and proof servers. Publishing is authenticated; generation
+stays local. The consumer CLI is `python3 zkforge.py`, with optional source
+attachments described in [source publishing](docs/source-publishing.md).
+See [production deployment](docs/registry-deployment.md) for the main-branch
+GitHub Actions flow, environment setup and its qualification limits.
