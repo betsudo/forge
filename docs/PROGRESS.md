@@ -1432,3 +1432,12 @@ snapshot, store and object reads now validate raw source version and format.
 Coherently repinned negative fixtures and a protocol-only proof-dispatch witness
 were added. Their execution, fresh builds, real crypto and hosted CI remain
 pending; no new native release or production change is claimed.
+# 2026-12-16 native retirement qualification follow-up
+
+The initial retirement task stopped after real 3.0 proof controls passed and
+the 3.1 relocation test failed: its fixture copied the compatibility launcher
+without the primary executable. The separate narrow follow-up copies both
+commands, matching the actual package layout, while retaining all assertions
+and worker pins. The spent six generation and three proof reservations and
+original crypto deadline remain in force. Remaining crypto and hosted CI are
+pending; the earlier failed run is not acceptance evidence.
