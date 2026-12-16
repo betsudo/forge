@@ -93,7 +93,19 @@ impl Store {
             ),
             crate::error::Kind::UnsupportedZkirVersion
         );
+        self.validated_source(&record)?;
         Ok((record, ready))
+    }
+
+    pub(crate) fn validated_source(&self, record: &Record) -> Result<Vec<u8>> {
+        ensure!(
+            record.source.kind == crate::domain::ArtifactKind::Source
+                && record.source.size <= 16 * 1024 * 1024,
+            crate::error::Kind::IntegrityError
+        );
+        let raw = self.read(&record.source)?;
+        crate::snapshot::source_matches(record, &raw)?;
+        Ok(raw)
     }
 
     pub fn save(&self, record: &Record, ready: bool) -> Result<()> {

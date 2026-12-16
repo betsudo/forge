@@ -366,10 +366,58 @@ pub fn absolute_input(path: &Path) -> Result<String> {
 pub async fn qualify_export(directory: &Path, params_dir: Option<&Path>) -> Result<Value> {
     let manifest: Record = serde_json::from_slice(&fs::read(directory.join("manifest.json"))?)?;
     crate::snapshot::record_valid(&manifest)?;
-    let worker = match manifest.format.as_deref() {
-        Some(crate::zkir3::FORMAT) => &crate::zkir3::SPEC,
-        Some(crate::zkir31::FORMAT) => &crate::zkir31::SPEC,
+    let (worker, fixture): (_, &[u8]) = match manifest.format.as_deref() {
+        Some(crate::zkir3::FORMAT) => (
+            &crate::zkir3::SPEC,
+            include_bytes!("../workers/zkir3/fixtures/assert.zkir"),
+        ),
+        Some(crate::zkir31::FORMAT) => (
+            &crate::zkir31::SPEC,
+            include_bytes!("../workers/zkir31/fixtures/assert.zkir"),
+        ),
         _ => return Err(anyhow::anyhow!(crate::error::Kind::UnsupportedZkirVersion)),
     };
-    worker.qualify_export(directory, params_dir, &manifest.name)
+    crate::require!(
+        manifest.source.digest == digest(fixture) && manifest.source.size == fixture.len() as u64,
+        crate::error::Kind::IntegrityError,
+        "fixture_source_mismatch"
+    );
+    let path = directory
+        .join("zkir")
+        .join(format!("{}.zkir", manifest.name));
+    let metadata = fs::symlink_metadata(&path)?;
+    crate::require!(
+        metadata.is_file() && !metadata.file_type().is_symlink(),
+        crate::error::Kind::IntegrityError,
+        "fixture_source_file_mismatch"
+    );
+    use std::io::Read;
+    let mut raw = Vec::new();
+    fs::File::open(path)?
+        .take(fixture.len() as u64 + 1)
+        .read_to_end(&mut raw)?;
+    crate::snapshot::source_matches(&manifest, &raw)?;
+    crate::require!(
+        raw == fixture,
+        crate::error::Kind::IntegrityError,
+        "fixture_source_mismatch"
+    );
+    let (plan, provenance) = worker.call("plan", fixture, params_dir, false, None, None)?;
+    crate::require!(
+        manifest.k.map(u64::from) == plan["k"].as_u64()
+            && manifest.parameter_digest.as_deref() == plan["parameter_sha256"].as_str()
+            && manifest.worker.as_ref() == Some(&provenance),
+        crate::error::Kind::IntegrityError,
+        "fixture_parameter_or_worker_mismatch"
+    );
+    worker.qualify_export(
+        directory,
+        params_dir,
+        &manifest.name,
+        manifest
+            .parameter_digest
+            .as_deref()
+            .context("fixture params missing")?,
+        &provenance,
+    )
 }

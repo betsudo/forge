@@ -1420,3 +1420,15 @@ the design. No hosted runtime, deployment or platform qualification occurred.
   actions and actual exact-head CI remain pending at this source checkpoint.
   Old c0b/f57 arm64 results are component history only. Production/native shared
   services, credentials, other checkouts and user artifact data are unchanged.
+# 2026-12-16 public native retirement — initial review correction
+
+Independent review of the public v3-only import found two missing bindings in
+the previously qualified component: the fixed export proof qualifier did not
+compare its actual source/parameters with the export claims, and snapshot/raw
+object reads trusted a supported format label without checking the source
+version. The first correction binds the exact pinned worker fixture, exported
+source bytes and non-generating plan/worker identity before proof dispatch;
+snapshot, store and object reads now validate raw source version and format.
+Coherently repinned negative fixtures and a protocol-only proof-dispatch witness
+were added. Their execution, fresh builds, real crypto and hosted CI remain
+pending; no new native release or production change is claimed.

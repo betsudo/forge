@@ -705,6 +705,12 @@ async fn download(
                     continue;
                 }
                 let ready: bool = row.get(1)?;
+                if r.source.digest != requested
+                    && !(ready && r.artifacts.iter().any(|a| a.digest == requested))
+                {
+                    continue;
+                }
+                store.validated_source(&r)?;
                 if r.source.digest == requested {
                     found = Some((r.bundle_id.0, r.source));
                     break;

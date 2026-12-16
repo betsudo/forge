@@ -351,6 +351,31 @@ fn hash_file(path: &Path) -> Result<(u64, String)> {
     }
     Ok((count, hex::encode(hash.finalize())))
 }
+/// Bind stored metadata to the raw supported source without invoking a backend.
+pub(crate) fn source_matches(record: &Record, raw: &[u8]) -> Result<()> {
+    let kind = crate::error::Kind::IntegrityError;
+    crate::require!(
+        raw.len() as u64 == record.source.size
+            && crate::domain::digest(raw) == record.source.digest,
+        kind,
+        "source_integrity_mismatch"
+    );
+    crate::domain::validate_json(raw).context(kind)?;
+    let input: Value = serde_json::from_slice(raw).context(kind)?;
+    let minor = match record.format.as_deref() {
+        Some(zkir3::FORMAT) => 0,
+        Some(zkir31::FORMAT) => 1,
+        _ => return Err(anyhow::anyhow!(crate::error::Kind::UnsupportedZkirVersion)),
+    };
+    crate::require!(
+        input["version"].as_object().is_some_and(|v| v.len() == 2)
+            && input["version"]["major"] == 3
+            && input["version"]["minor"] == minor,
+        kind,
+        "source_format_mismatch"
+    );
+    Ok(())
+}
 pub(crate) fn record_valid(record: &Record) -> Result<()> {
     crate::require!(
         record.schema == 1,
@@ -544,6 +569,11 @@ fn validate_payload(root: &Path, inventory: &[Entry]) -> Result<Summary> {
     );
     let verify = |record: &Record, ready: bool| -> Result<()> {
         record_valid(record)?;
+        let mut source = Vec::new();
+        File::open(root.join("objects").join(&record.source.digest))?
+            .take(record.source.size + 1)
+            .read_to_end(&mut source)?;
+        source_matches(record, &source)?;
         for a in std::iter::once(&record.source).chain(record.artifacts.iter().filter(|_| ready)) {
             let path = format!("objects/{}", a.digest);
             let entry = map

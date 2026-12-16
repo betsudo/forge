@@ -48,18 +48,24 @@ impl WorkerSpec {
         directory: &Path,
         params_dir: Option<&Path>,
         name: &str,
+        parameter_digest: &str,
+        provenance: &WorkerProvenance,
     ) -> Result<Value> {
-        Ok(self
-            .call_named(
-                "qualify-export",
-                &[],
-                params_dir,
-                false,
-                Some(directory),
-                None,
-                Some(name),
-            )?
-            .0)
+        let (value, actual) = self.call_named(
+            "qualify-export",
+            &[],
+            params_dir,
+            false,
+            Some(directory),
+            Some(parameter_digest),
+            Some(name),
+        )?;
+        crate::require!(
+            actual == *provenance && value["parameter_sha256"] == parameter_digest,
+            crate::error::Kind::WorkerProfileMismatch,
+            "fixture_worker_identity_changed"
+        );
+        Ok(value)
     }
     #[allow(clippy::too_many_arguments)]
     fn call_named(

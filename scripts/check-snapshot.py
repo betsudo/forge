@@ -59,6 +59,23 @@ with tempfile.TemporaryDirectory(prefix='forge-snapshot-e2e-') as d:
   futures=[executor.submit(subprocess.run,[str(binary),'--cache-dir',str(race),'restore',str(snap)],capture_output=True,text=True,timeout=30) for _ in range(2)]
   results=[f.result() for f in futures];assert sorted(r.returncode for r in results)==[0,1]
  assert cli(race,'inspect',bundle)['record']['source']==registered['source']
+ # Coherently repin CAS, bundle ID, SQLite and outer inventory; version binding
+ # must still refuse BEFORE creating the destination, preserving input bytes.
+ for label,fixture in [('retired','assert.zkir'),('wrong-minor','assert-v31.zkir')]:
+  bad=temp/('coherent-'+label);shutil.copytree(snap,bad)
+  raw=(ROOT/'fixtures'/fixture).read_bytes();sha=hashlib.sha256(raw).hexdigest()
+  old=bad/'objects'/registered['source']['digest'];old.unlink();(bad/'objects'/sha).write_bytes(raw)
+  with sqlite3.connect(bad/'index.sqlite3') as db:
+   record=json.loads(db.execute('SELECT record FROM bundles').fetchone()[0]);record['source'].update(digest=sha,size=len(raw))
+   record['bundle_id']=hashlib.sha256(b'midnight-zkir-forge/bundle/v1\0'+json.dumps([record['name'],record['format'],sha],separators=(',',':')).encode()).hexdigest()
+   db.execute('UPDATE bundles SET id=?,record=?',(record['bundle_id'],json.dumps(record)));db.commit()
+  manifest=json.loads((bad/'snapshot.json').read_text())
+  for entry in manifest['files']:
+   if entry['path']=='objects/'+registered['source']['digest']:entry['path']='objects/'+sha
+  (bad/'snapshot.json').write_text(json.dumps(manifest));resign(bad)
+  before={str(f.relative_to(bad)):hashlib.sha256(f.read_bytes()).hexdigest() for f in bad.rglob('*') if f.is_file()}
+  target=temp/('coherent-refused-'+label);cli(target,'restore',bad,ok=False);assert not target.exists()
+  assert before=={str(f.relative_to(bad)):hashlib.sha256(f.read_bytes()).hexdigest() for f in bad.rglob('*') if f.is_file()}
  mutations=['missing','extra','symlink','traversal','duplicate','producer','schema','ready','partial','empty-directory']
  for kind in mutations:
   bad=temp/('bad-'+kind);shutil.copytree(snap,bad);manifest=json.loads((bad/'snapshot.json').read_text());cas=bad/'objects'/registered['source']['digest']

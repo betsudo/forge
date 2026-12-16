@@ -122,6 +122,17 @@ with tempfile.TemporaryDirectory(prefix='forge-http-e2e-') as directory:
             assert request('/v1/bundles/'+retired_id)[0]==400
             assert request('/v1/objects/'+retired_digest)[0]==404
             assert retired_path.read_bytes()==retired_raw
+            # A coherent v3 label cannot turn retired raw source into supported bytes.
+            retired['format']='midnight-zkir-v3-json'
+            retired['bundle_id']=hashlib.sha256(b'midnight-zkir-forge/bundle/v1\0'+json.dumps(
+                [retired['name'],retired['format'],retired_digest],separators=(',',':')).encode()).hexdigest()
+            with sqlite3.connect(cache/'index.sqlite3') as db:
+                db.execute('INSERT INTO bundles VALUES(?,?,0)',(retired['bundle_id'],json.dumps(retired)));db.commit()
+            assert request('/v1/bundles/'+retired['bundle_id'])[0]==409
+            assert request('/v1/objects/'+retired_digest)[0]==409
+            assert retired_path.read_bytes()==retired_raw
+            with sqlite3.connect(cache/'index.sqlite3') as db:
+                assert db.execute('SELECT count(*) FROM bundles WHERE id=?',(retired['bundle_id'],)).fetchone()==(1,)
         if not args.url:
             # Real CLI writer contention holds the store lease; no parameters/keygen required.
             lock=sqlite3.connect(cache/'index.sqlite3',timeout=10);lock.execute('BEGIN IMMEDIATE')
