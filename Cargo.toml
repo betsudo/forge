@@ -4,7 +4,7 @@ version = "2026.10.0-rc.1"
 edition = "2024"
 default-run = "zkir-forge"
 license = "Apache-2.0"
-description = "Local content-addressed Midnight ledger8 circuit artifact cache"
+description = "Local content-addressed Midnight ZKIR3 artifact cache"
 
 [dependencies]
 anyhow = "1"
@@ -18,15 +18,6 @@ sha2 = "0.10"
 hex = "0.4"
 rusqlite = { version = "0.37", features = ["bundled", "backup"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "fs", "io-util"] }
-midnight-zkir = { git = "https://github.com/midnightntwrk/midnight-ledger", rev = "b5d3e965a18e4cac17fac4f38446fc55c524439a" }
-midnight-transient-crypto = { git = "https://github.com/midnightntwrk/midnight-ledger", rev = "b5d3e965a18e4cac17fac4f38446fc55c524439a" }
-midnight-base-crypto = { git = "https://github.com/midnightntwrk/midnight-ledger", rev = "b5d3e965a18e4cac17fac4f38446fc55c524439a" }
-midnight-serialize = { git = "https://github.com/midnightntwrk/midnight-ledger", rev = "b5d3e965a18e4cac17fac4f38446fc55c524439a" }
-midnight-proofs = "=0.7.1"
-midnight-circuits = "=6.1.0"
-midnight-curves = "=0.2.0"
-midnight-zk-stdlib = "=1.1.0"
-rand = "0.8"
 
 tempfile = "3"
 
@@ -37,10 +28,6 @@ tokio = { version = "1", features = ["test-util"] }
 opt-level = 2
 [profile.test.package."*"]
 opt-level = 2
-
-[[example]]
-name = "prove-did-fixture"
-path = "benchmarks/did/prove.rs"
 
 [[bin]]
 name = "zkir-forge"

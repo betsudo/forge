@@ -21,7 +21,7 @@ def resign(directory):
  return manifest
 with tempfile.TemporaryDirectory(prefix='forge-snapshot-e2e-') as d:
  temp=pathlib.Path(d).resolve();source=temp/'source';snap=temp/'snapshot'
- registered=cli(source,'import',ROOT/'fixtures/assert.zkir','--name','proof');bundle=registered['bundle_id']
+ registered=cli(source,'import',ROOT/'fixtures/assert-v3.zkir','--name','proof');bundle=registered['bundle_id']
  initial=cli(source,'snapshot','--output',snap,'--partition','a'*64)
  restored=temp/'relocated';r=cli(restored,'restore',snap,'--expected-id',initial['snapshot_id'],'--partition','a'*64)
  assert r['snapshot_id']==initial['snapshot_id']
@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix='forge-snapshot-e2e-') as d:
  dest=temp/'absent';cli(dest,'restore',snap,'--partition','b'*64,ok=False);assert not dest.exists()
  cli(dest,'restore',snap,'--expected-id','b'*64,ok=False);assert not dest.exists()
  cli(dest,'restore',snap,'--max-bytes','1',ok=False);assert not dest.exists()
- cli(dest,'--profile','zkir3','restore',snap,ok=False);assert not dest.exists()
+ cli(dest,'--profile','zkir31','restore',snap,ok=False);assert not dest.exists()
  cli(source,'snapshot','--output',temp/'tiny','--max-bytes','1',ok=False);assert not (temp/'tiny').exists()
  cli(source,'snapshot','--output',source/'nested',ok=False)
  # A real SQLite writer excludes snapshot: failure is bounded and no output exists.
@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix='forge-snapshot-e2e-') as d:
   reader.execute('BEGIN');reader.execute('SELECT count(*) FROM bundles').fetchone()
   cli(source,'snapshot','--output',temp/'with-reader','--wait-seconds','0');reader.rollback()
  # WAL source is captured as one standalone DELETE database; source config is untouched.
- wal=temp/'wal';cli(wal,'import',ROOT/'fixtures/assert.zkir','--name','proof')
+ wal=temp/'wal';cli(wal,'import',ROOT/'fixtures/assert-v3.zkir','--name','proof')
  with sqlite3.connect(wal/'index.sqlite3') as writer:
   assert writer.execute('PRAGMA journal_mode=WAL').fetchone()[0]=='wal'
   writer.execute("INSERT INTO requests(bundle,requested_path,operation,outcome,elapsed_ms,estimated_saved_ms) VALUES(?,?,?,?,?,?)",(bundle,'/old/location','sample','hit',1,0));writer.commit()
@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory(prefix='forge-snapshot-e2e-') as d:
   bad=temp/('bad-'+kind);shutil.copytree(snap,bad);manifest=json.loads((bad/'snapshot.json').read_text());cas=bad/'objects'/registered['source']['digest']
   if kind=='missing':cas.unlink()
   elif kind=='extra':(bad/'unknown').write_text('extra')
-  elif kind=='symlink':cas.unlink();cas.symlink_to(ROOT/'fixtures/assert.zkir')
+  elif kind=='symlink':cas.unlink();cas.symlink_to(ROOT/'fixtures/assert-v3.zkir')
   elif kind=='traversal':manifest['files'][0]['path']='../escape';(bad/'snapshot.json').write_text(json.dumps(manifest))
   elif kind=='duplicate':manifest['files'].append(manifest['files'][0]);(bad/'snapshot.json').write_text(json.dumps(manifest))
   elif kind=='producer':manifest['producer']['build_fingerprint']='0'*64;(bad/'snapshot.json').write_text(json.dumps(manifest));resign(bad)
@@ -90,11 +90,11 @@ with tempfile.TemporaryDirectory(prefix='forge-snapshot-e2e-') as d:
  process.kill();process.wait();assert not killed.exists();orphan_path.unlink()
  cli(source,'snapshot','--output',temp/'after-kill')
  # CI policy/key mechanics are local; no GitHub API or upload is involved.
- workspace=temp/'workload';workspace.mkdir();(workspace/'circuit.zkir').write_bytes((ROOT/'fixtures/assert.zkir').read_bytes())
+ workspace=temp/'workload';workspace.mkdir();(workspace/'circuit.zkir').write_bytes((ROOT/'fixtures/assert-v3.zkir').read_bytes())
  fake=temp/'parameters';fake.mkdir();(fake/'bls_midnight_2p4').write_bytes(b'parameter-plan-only; no fast keygen')
  key=temp/'key.json'
- k=helper('key','--workspace',workspace,'--params-dir',fake,'--parameter','bls_midnight_2p4','--input','circuit.zkir','--profile','ledger8-v2','--workload','assert proof','--generation','1-1','--output',key)
- key2=temp/'key2.json';k2=helper('key','--workspace',workspace,'--params-dir',fake,'--parameter','bls_midnight_2p4','--input','circuit.zkir','--profile','ledger8-v2','--workload','assert proof','--generation','2-1','--output',key2)
+ k=helper('key','--workspace',workspace,'--params-dir',fake,'--parameter','bls_midnight_2p4','--input','circuit.zkir','--profile','zkir3','--workload','assert proof','--generation','1-1','--output',key)
+ key2=temp/'key2.json';k2=helper('key','--workspace',workspace,'--params-dir',fake,'--parameter','bls_midnight_2p4','--input','circuit.zkir','--profile','zkir3','--workload','assert proof','--generation','2-1','--output',key2)
  assert k['partition']==k2['partition'] and k['restore_keys']==k2['restore_keys'] and k['primary']!=k2['primary']
  ci_store=temp/'ci-store';baseline=temp/'baseline.json';helper('baseline','--key',key,'--cache-dir',ci_store,'--output',baseline)
  report=helper('report','--key',key,'--cache-dir',ci_store,'--baseline',baseline);assert report['delta']['requests']==0
@@ -107,10 +107,10 @@ with tempfile.TemporaryDirectory(prefix='forge-snapshot-e2e-') as d:
  assert not (temp/'not-published').exists()
  missing=helper('restore','--key',key,'--cache-dir',temp/'cache-miss','--snapshot',temp/'does-not-exist','--max-bytes','1048576');assert not missing['restored'] and not (temp/'cache-miss').exists()
  (workspace/'circuit.zkir').write_text('changed');helper('report','--key',key,'--cache-dir',ci_store,'--baseline',baseline,ok=False)
- (workspace/'circuit.zkir').write_bytes((ROOT/'fixtures/assert.zkir').read_bytes());(fake/'bls_midnight_2p4').write_text('changed');helper('report','--key',key,'--cache-dir',ci_store,'--baseline',baseline,ok=False)
+ (workspace/'circuit.zkir').write_bytes((ROOT/'fixtures/assert-v3.zkir').read_bytes());(fake/'bls_midnight_2p4').write_text('changed');helper('report','--key',key,'--cache-dir',ci_store,'--baseline',baseline,ok=False)
  proofs=[]
  if a.real:
-  selected=[('ledger8-v2','assert.zkir'),('zkir3','assert-v3.zkir')]
+  selected=[('zkir3','assert-v3.zkir')]
   if a.include_zkir31:selected.append(('zkir31','assert-v31.zkir'))
   for selector,fixture in selected:
    key=temp/(selector+'-key.json');store=temp/(selector+'-store');base=temp/(selector+'-baseline.json')
@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory(prefix='forge-snapshot-e2e-') as d:
    warm=cli(target,'--profile',selector,'--params-dir',a.params_dir,'prepare',workspace/'circuit.zkir','--name','proof')
    assert warm['cache']['hit'] and warm['artifact_set_id']==cold['artifact_set_id']
    assert pathlib.Path(warm['export']['base']).is_relative_to(target)
-   if selector=='ledger8-v2':proof=cmd(binary,'--params-dir',a.params_dir,'qualify-export',warm['export']['base'])
+   if selector=='zkir3':proof=cmd(binary,'--params-dir',a.params_dir,'qualify-export',warm['export']['base'])
    else:
     variable='MIDNIGHT_ZKIR_FORGE_ZKIR31_WORKER' if selector=='zkir31' else 'MIDNIGHT_ZKIR_FORGE_ZKIR3_WORKER'
     name='midnight-zkir-forge-zkir31-worker' if selector=='zkir31' else 'midnight-zkir-forge-zkir3-worker'

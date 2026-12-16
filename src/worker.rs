@@ -1,4 +1,4 @@
-//! File-based private worker boundary; never mix its crypto types with ledger8 v2.
+//! File-based private worker boundary; keep the two pinned crypto graphs isolated.
 use crate::domain::{ArtifactKind, WorkerProvenance, digest};
 use anyhow::{Context, Result};
 use serde_json::Value;
@@ -41,6 +41,37 @@ impl WorkerSpec {
         output: Option<&Path>,
         expected: Option<&str>,
     ) -> Result<(Value, WorkerProvenance)> {
+        self.call_named(action, input, params_dir, fetch, output, expected, None)
+    }
+    pub fn qualify_export(
+        &self,
+        directory: &Path,
+        params_dir: Option<&Path>,
+        name: &str,
+    ) -> Result<Value> {
+        Ok(self
+            .call_named(
+                "qualify-export",
+                &[],
+                params_dir,
+                false,
+                Some(directory),
+                None,
+                Some(name),
+            )?
+            .0)
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn call_named(
+        &self,
+        action: &str,
+        input: &[u8],
+        params_dir: Option<&Path>,
+        fetch: bool,
+        output: Option<&Path>,
+        expected: Option<&str>,
+        circuit_name: Option<&str>,
+    ) -> Result<(Value, WorkerProvenance)> {
         let executable = self.executable()?;
         let executable_sha256=digest(&std::fs::read(&executable).with_context(||format!("ZKIR3 worker unavailable at {}; rebuild using scripts/install-local.sh or build the worker",executable.display()))?);
         let mut command = Command::new(&executable);
@@ -51,6 +82,9 @@ impl WorkerSpec {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        if let Some(name) = circuit_name {
+            command.arg("--circuit-name").arg(name);
+        }
         if let Some(path) = params_dir {
             command.arg("--params-dir").arg(path);
         }

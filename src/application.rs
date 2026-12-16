@@ -1,5 +1,4 @@
 use crate::{
-    backend,
     domain::*,
     engine,
     store::{Metric, Store, read_input},
@@ -59,11 +58,7 @@ pub fn import_bytes_with_profile(
     } else {
         store.put(bytes)?;
         let r = Record {
-            format: if !matches!(circuit, engine::Circuit::V2(_)) {
-                Some(circuit.format().to_owned())
-            } else {
-                None
-            },
+            format: Some(circuit.format().to_owned()),
             worker: None,
             schema: 1,
             bundle_id: id,
@@ -339,7 +334,6 @@ pub fn resolve(
 
 pub fn build_fingerprint() -> String {
     let mut bytes = include_bytes!("../Cargo.lock").to_vec();
-    bytes.extend(include_bytes!("backend.rs"));
     bytes.extend(include_bytes!("engine.rs"));
     bytes.extend(include_bytes!("zkir3.rs"));
     bytes.extend(include_bytes!("worker.rs"));
@@ -354,26 +348,7 @@ pub fn build_fingerprint() -> String {
 }
 
 pub async fn qualify(params_dir: Option<&Path>, fetch: bool) -> Result<Value> {
-    let raw = include_bytes!("../fixtures/assert.zkir");
-    let ir = backend::parse(raw)?;
-    let params = backend::parameters(&ir, params_dir, fetch).await?;
-    let clock = Instant::now();
-    let first = backend::generate(&ir, &params).await?;
-    let cold_ms = clock.elapsed().as_secs_f64() * 1000.0;
-    let second = backend::generate(&ir, &params).await?;
-    ensure!(
-        first == second,
-        "backend generation is not byte reproducible"
-    );
-    let resolver = backend::LocalResolver {
-        ir: first[0].1.clone(),
-        prover: first[1].1.clone(),
-        verifier: first[2].1.clone(),
-    };
-    backend::qualify(&params, &resolver).await?;
-    Ok(
-        json!({"schema":1,"profile":backend::PROFILE,"k":params.k,"parameter_sha256":params.digest,"generation_ms":cold_ms,"reproducible":true,"valid_proof_verified":true,"invalid_statement_rejected":true,"corrupt_proof_rejected":true,"artifacts":first.iter().map(|(k,b)|json!({"kind":k,"sha256":digest(b),"bytes":b.len()})).collect::<Vec<_>>()}),
-    )
+    Ok(crate::zkir31::call("qualify", &[], params_dir, fetch, None, None)?.0)
 }
 
 pub fn default_cache_dir() -> Result<std::path::PathBuf> {
@@ -391,52 +366,10 @@ pub fn absolute_input(path: &Path) -> Result<String> {
 pub async fn qualify_export(directory: &Path, params_dir: Option<&Path>) -> Result<Value> {
     let manifest: Record = serde_json::from_slice(&fs::read(directory.join("manifest.json"))?)?;
     crate::snapshot::record_valid(&manifest)?;
-    ensure!(
-        manifest.profile.as_deref() == Some(backend::PROFILE),
-        crate::error::Kind::ProfileFormatMismatch
-    );
-    ensure!(
-        manifest.source.digest == digest(include_bytes!("../fixtures/assert.zkir")),
-        crate::error::Kind::InvalidInput
-    );
-    let mut artifacts = Vec::new();
-    for (kind, folder, extension) in [
-        (ArtifactKind::BinaryIr, "zkir", "bzkir"),
-        (ArtifactKind::Prover, "keys", "prover"),
-        (ArtifactKind::Verifier, "keys", "verifier"),
-    ] {
-        let bytes = fs::read(
-            directory
-                .join(folder)
-                .join(format!("{}.{}", manifest.name, extension)),
-        )?;
-        let entry = manifest
-            .artifacts
-            .iter()
-            .find(|a| a.kind == kind)
-            .context(crate::error::Kind::IntegrityError)?;
-        ensure!(
-            entry.digest == digest(&bytes) && entry.size == bytes.len() as u64,
-            crate::error::Kind::IntegrityError
-        );
-        artifacts.push(bytes);
-    }
-    let ir = backend::parse(include_bytes!("../fixtures/assert.zkir"))?;
-    let params = backend::parameters(&ir, params_dir, false).await?;
-    ensure!(
-        manifest.parameter_digest.as_deref() == Some(params.digest.as_str()),
-        crate::error::Kind::InvalidParameters
-    );
-    backend::qualify(
-        &params,
-        &backend::LocalResolver {
-            ir: artifacts.remove(0),
-            prover: artifacts.remove(0),
-            verifier: artifacts.remove(0),
-        },
-    )
-    .await?;
-    Ok(
-        json!({"valid_proof_verified":true,"invalid_statement_rejected":true,"corrupt_proof_rejected":true,"used_downloaded_artifacts":true}),
-    )
+    let worker = match manifest.format.as_deref() {
+        Some(crate::zkir3::FORMAT) => &crate::zkir3::SPEC,
+        Some(crate::zkir31::FORMAT) => &crate::zkir31::SPEC,
+        _ => return Err(anyhow::anyhow!(crate::error::Kind::UnsupportedZkirVersion)),
+    };
+    worker.qualify_export(directory, params_dir, &manifest.name)
 }

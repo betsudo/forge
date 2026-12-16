@@ -17,24 +17,26 @@ store at `~/.midnight-zkir-forge`.
 
 ## Supported profiles
 
+This source retirement does not replace previously published binaries. Inspect
+actual profile output and use qualified builds; a new portable native release
+needs its separate runtime/proof gate.
+
 | Selector | JSON format | Official backend |
 | --- | --- | --- |
-| `ledger8-v2` | 2.0 | Ledger8 8.1.3, ZKIR 2.1.1, commit `b5d3e965…` |
 | `zkir3` | 3.0 | Consumer-pinned ZKIR 3.0.0-rc.1, commit `3a7ae036…`, `ir-source[v3-generic]` |
 | `zkir31` | 3.1 | Compact 0.35.0 ZKIR 3.1.0-rc.1, ZKIR commit `e82d81d2…`, ledger commit `9a8777c4…` |
 
 Input format is detected from exact bytes; `--profile` asserts the expected
-backend and rejects mismatches. Use `profile` for the default v2 descriptor and
-`--profile zkir3 profile` for the exact v3 worker provenance. The v3 worker has
-its own Cargo workspace/lock and source dependencies; it does not replace or
-unify the v2 proof stack.
+backend and rejects mismatches. Unselected `profile` describes the worker-only
+coordinator; `--profile zkir3 profile` and `--profile zkir31 profile` show each
+exact worker. Unselected `qualify` uses zkir31. Both workers keep independent
+Cargo graphs. Retired v2 formats/selectors are refused without fallback.
 
 The v3 source is pinned to
 [3a7ae0361d03e6eed4fc91e31f6600f334f605d5](https://github.com/midnightntwrk/midnight-ledger/tree/3a7ae0361d03e6eed4fc91e31f6600f334f605d5),
-matching the inspected local Compact v3 tool configuration. It is **not** the
-same binary format as the v3 RC bundled with ledger8 8.1.3, despite the same
-crate version label. JSON 3.1 uses the separately pinned `zkir31` worker with
-`verifier-key[v7]`; the older profiles retain `verifier-key[v6]`. The new profile
+matching the inspected local Compact v3 tool configuration. A similar version
+label does not establish compatibility. JSON 3.1 uses the separately pinned
+`zkir31` worker with `verifier-key[v7]`; JSON3.0 retains `verifier-key[v6]`. The new profile
 has separately reviewed [full-account artifact qualification](docs/providers/passport-local.md)
 for all 52 emitted Passport circuits, with genuine proofs for two selected application
 paths on native macOS ARM64. Full-account HTTP remains over the current serving
@@ -86,7 +88,7 @@ cache (`MIDNIGHT_PP`, else the upstream XDG/HOME default). Missing parameters
 fail explicitly. To allow acquisition from the official provider:
 
 ```sh
-zkir-forge --fetch-params prepare ./fixtures/assert.zkir
+zkir-forge --fetch-params prepare ./fixtures/assert-v31.zkir
 ```
 
 `--params-dir /absolute/parameter/cache` overrides the parameter directory.
@@ -96,7 +98,7 @@ bundle and are not counted as Forge CAS bytes.
 For separate registration and materialization:
 
 ```sh
-zkir-forge import ./fixtures/assert.zkir
+zkir-forge import ./fixtures/assert-v31.zkir
 zkir-forge ensure BUNDLE_ID
 zkir-forge inspect BUNDLE_ID
 zkir-forge resolve BUNDLE_ID --artifact prover
@@ -140,7 +142,10 @@ qualification job to exercise key generation:
 
 ```sh
 zkir-forge qualify
-./bootstrap.sh -- cargo test --locked --test real_backend -- --ignored --test-threads=1
+export MIDNIGHT_ZKIR_FORGE_ZKIR3_WORKER="$PWD/target/debug/midnight-zkir-forge-zkir3-worker"
+export MIDNIGHT_ZKIR_FORGE_ZKIR31_WORKER="$PWD/target/zkir31/debug/midnight-zkir-forge-zkir31-worker"
+./bootstrap.sh -- cargo test --locked --test descriptor -- --ignored --test-threads=1
+./bootstrap.sh -- cargo test --locked --test zkir31 -- --ignored --test-threads=1
 ./bootstrap.sh -- cargo test --locked --test zkir3 -- --ignored --test-threads=1
 ./bootstrap.sh -- python3 scripts/check-cli.py --binary target/debug/zkir-forge
 ```
@@ -188,13 +193,13 @@ is exercised by the real proof qualification. See [SPEC.md](SPEC.md),
 [CONTRIBUTING.md](CONTRIBUTING.md), [progress](docs/PROGRESS.md) and
 [local factory](docs/factory/README.md).
 
-## Upgrading from the first v2-only MVP
+## Retired v2 data
 
-Old v2 records and immutable exports remain readable; optional v3 metadata is
-omitted for old records so their integrity manifest stays unchanged. A new
-Forge build fingerprint can cause a new v2 derivation once even though the
-v2 backend profile string stays the same. Old exported paths remain usable;
-pinned verifier identities are not silently replaced.
+Ledger8/ZKIR v2 is unsupported. Native import, generation and reads refuse retired
+records; they do not delete stored bytes or rewrite historical identities. Existing
+standalone copies are outside the current service. Keep historical evidence and
+use the original compatible consumer for unsupported artifacts. Supported v3
+cache hits verify actual bytes; eviction/regeneration preserves verifier identity.
 
 ## Documentation, HTTP and container preview
 
@@ -289,8 +294,9 @@ display prefix.
 artifacts for public FetchZkConfigProvider reads. Build with your existing
 Midnight toolchain locally or in CI; publishing currently needs an invited
 GitHub account and registered GPG signer. The hosted publisher accepts ZKIR3.0
-and3.1 only. This focused Python delivery leaves the older native baseline in
-this branch unchanged; it is not the public native-v2 retirement change.
+and3.1 only. The native coordinator now delegates these two formats to their
+unchanged isolated workers; its legacy v2 backend is retired. Source integration
+qualification and a new portable native binary release are separate gates.
 
 Get the [signed stdlib CLI beta](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.16-beta.1)
 and use the [public getting-started guide](https://zkir.download/getting-started).

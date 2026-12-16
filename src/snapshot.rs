@@ -1,6 +1,6 @@
 //! Verified directory snapshots. GitHub cache/artifacts own compression/transport.
 use crate::{
-    application, backend,
+    application,
     domain::{ArtifactKind, Record, WorkerProvenance, identity, validate_id, validate_name},
     store::SCHEMA_SQL,
     zkir3, zkir31,
@@ -78,9 +78,6 @@ pub struct Scope {
 fn check_scope(summary: &Summary, scope: &Scope) -> Result<()> {
     if let Some(profile) = scope.profile {
         let (profile, format) = match profile {
-            crate::engine::ProfileSelector::Ledger8V2 => {
-                (backend::PROFILE, "midnight-zkir-v2-json")
-            }
             crate::engine::ProfileSelector::Zkir3 => (zkir3::PROFILE, zkir3::FORMAT),
             crate::engine::ProfileSelector::Zkir31 => (zkir31::PROFILE, zkir31::FORMAT),
         };
@@ -114,8 +111,8 @@ fn producer(v3: bool, v31: bool) -> Result<Producer> {
     };
     Ok(Producer {
         build_fingerprint: application::build_fingerprint(),
-        profile: backend::PROFILE.to_owned(),
-        ledger_revision: backend::LEDGER_REV.to_owned(),
+        profile: zkir31::PROFILE.to_owned(),
+        ledger_revision: zkir31::SPEC.ledger_revision.to_owned(),
         worker,
         worker31: if v31 {
             Some(zkir31::call("profile", &[], None, false, None, None)?.1)
@@ -368,12 +365,12 @@ pub(crate) fn record_valid(record: &Record) -> Result<()> {
         "snapshot_integrity_error: source metadata"
     );
     validate_id(&record.source.digest)?;
-    let format = record.format.as_deref().unwrap_or("midnight-zkir-v2-json");
+    let format = record
+        .format
+        .as_deref()
+        .context(crate::error::Kind::UnsupportedZkirVersion)?;
     crate::require!(
-        matches!(
-            format,
-            "midnight-zkir-v2-json" | "midnight-zkir-v3-json" | "midnight-zkir-v3.1-json"
-        ),
+        matches!(format, "midnight-zkir-v3-json" | "midnight-zkir-v3.1-json"),
         crate::error::Kind::SnapshotProfileMismatch,
         "snapshot_profile_mismatch"
     );
@@ -424,8 +421,8 @@ pub(crate) fn record_valid(record: &Record) -> Result<()> {
             _ => None,
         };
         let v3 = worker_spec.is_some();
-        let profile = worker_spec.map_or(backend::PROFILE, |s| s.profile);
-        let rev = worker_spec.map_or(backend::LEDGER_REV, |s| s.ledger_revision);
+        let profile = worker_spec.map_or(zkir31::PROFILE, |s| s.profile);
+        let rev = worker_spec.map_or(zkir31::SPEC.ledger_revision, |s| s.ledger_revision);
         crate::require!(
             record.profile.as_deref() == Some(profile)
                 && record.ledger_revision.as_deref() == Some(rev),
@@ -622,7 +619,7 @@ fn validate_payload(root: &Path, inventory: &[Entry]) -> Result<Summary> {
                 record
                     .format
                     .clone()
-                    .unwrap_or_else(|| "midnight-zkir-v2-json".to_owned()),
+                    .context(crate::error::Kind::UnsupportedZkirVersion)?,
             );
             summary.has_v3 |= record.format.as_deref() == Some(zkir3::FORMAT);
             summary.has_v31 |= record.format.as_deref() == Some(zkir31::FORMAT);

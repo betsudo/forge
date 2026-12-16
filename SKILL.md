@@ -38,10 +38,13 @@ leave shared caches intact.
 
 ## Establish compatibility before replacing key generation
 
+Only JSON3.0 and JSON3.1 are supported. V2 imports, generation and stored reads
+are refused without deleting historical bytes. Unselected `profile` describes
+the coordinator; unselected `qualify` uses zkir31. No v2 adapter is bundled.
+
 Inspect the consumer's actual ZKIR version, backend pin, binary serialization and
 any executable fingerprint allowlist. Compare against current `profile` output:
 
-- `ledger8-v2`: official ledger8 8.1.3 / ZKIR 2.1.1; JSON 2.0.
 - `zkir3`: official ledger revision
   `3a7ae0361d03e6eed4fc91e31f6600f334f605d5`; JSON 3.0,
   binary tag `ir-source[v3-generic]`.
@@ -72,9 +75,8 @@ Keep circuit compilation producing the current ZKIR. Replace only repeated,
 compatible key generation with `prepare` on that file's exact current bytes:
 
 ```sh
-zkir-forge --profile ledger8-v2 prepare /absolute/path/circuit.zkir
-# For the separately qualified v3 consumer:
-zkir-forge --profile zkir3 prepare /absolute/path/circuit.zkir
+zkir-forge --profile zkir3 prepare /absolute/path/json-3.0-circuit.zkir
+zkir-forge --profile zkir31 prepare /absolute/path/json-3.1-circuit.zkir
 ```
 
 Invoke via subprocess argument arrays. Check exit status, parse stdout as JSON,

@@ -84,11 +84,18 @@ impl Store {
         let (record, ready) = row
             .context("bundle not registered")
             .context(crate::error::Kind::NotFound)?;
-        Ok((
-            serde_json::from_str(&record).context(crate::error::Kind::IntegrityError)?,
-            ready,
-        ))
+        let record: Record =
+            serde_json::from_str(&record).context(crate::error::Kind::IntegrityError)?;
+        ensure!(
+            matches!(
+                record.format.as_deref(),
+                Some(crate::zkir3::FORMAT) | Some(crate::zkir31::FORMAT)
+            ),
+            crate::error::Kind::UnsupportedZkirVersion
+        );
+        Ok((record, ready))
     }
+
     pub fn save(&self, record: &Record, ready: bool) -> Result<()> {
         if ready && let Some(id) = &record.derivation_id {
             self.db.execute("INSERT INTO derivations(id,record,ready) VALUES(?1,?2,1) ON CONFLICT(id) DO UPDATE SET record=excluded.record,ready=1",params![id.0,serde_json::to_string(record)?])?;

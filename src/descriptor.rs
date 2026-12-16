@@ -22,15 +22,7 @@ pub struct ArtifactDescriptor {
     pub record: Record,
 }
 fn serialization(format: Option<&str>) -> Serialization {
-    let v3 = matches!(
-        format,
-        Some(crate::zkir3::FORMAT) | Some(crate::zkir31::FORMAT)
-    );
-    let ir = if v3 {
-        "ir-source[v3-generic]"
-    } else {
-        "ir-source[v2]"
-    };
+    let ir = "ir-source[v3-generic]";
     Serialization {
         binary_ir: ir.into(),
         prover_key: format!("prover-key[v7]({ir})"),
@@ -58,7 +50,7 @@ impl ArtifactDescriptor {
             input_format: record
                 .format
                 .clone()
-                .unwrap_or_else(|| "midnight-zkir-v2-json".into()),
+                .context(crate::error::Kind::UnsupportedZkirVersion)?,
             input_version: input
                 .get("version")
                 .context(crate::error::Kind::IntegrityError)?
@@ -79,7 +71,7 @@ impl ArtifactDescriptor {
             Some(crate::zkir31::FORMAT) => Some(&crate::zkir31::SPEC),
             _ => None,
         };
-        let v3 = worker.is_some();
+        ensure!(worker.is_some(), crate::error::Kind::UnsupportedZkirVersion);
         ensure!(
             self.schema == 1 && self.record.generation_ms.is_none(),
             kind
@@ -90,7 +82,7 @@ impl ArtifactDescriptor {
                     .record
                     .format
                     .as_deref()
-                    .unwrap_or("midnight-zkir-v2-json"),
+                    .context(crate::error::Kind::UnsupportedZkirVersion)?,
             kind
         );
         ensure!(
@@ -98,7 +90,7 @@ impl ArtifactDescriptor {
                 && self.input_version["minor"].is_u64(),
             kind
         );
-        ensure!(self.input_version["major"] == if v3 { 3 } else { 2 }, kind);
+        ensure!(self.input_version["major"] == 3, kind);
         ensure!(
             worker.is_none_or(|w| self.input_version["minor"] == w.json_minor),
             kind

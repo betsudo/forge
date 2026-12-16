@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "issue": 94,
+  "status": "source-imported-qualification-pending",
+  "contract": "openspec/changes/public-v3-native-retirement/",
+  "public_base": "158e4480f3d86906838fe0b78f48812740e7d98d",
+  "qualified_copy_source": "4751dd4b89909a49ca062ceae9162fab2b90eba3",
+  "historical_component_source": "c0b090a32ff1c076e6ee00c5c62e9d8189dff581",
+  "historical_linux_arm64_runtime_source": "f57c6c4db40443aefb550fd8d58016b791eb0245",
+  "supported_json": [
+    "3.0",
+    "3.1"
+  ],
+  "copied_files": 34,
+  "obsolete_executable_deletions": 4,
+  "worker_graphs_and_pins": "unchanged byte-for-byte",
+  "root_lock_packages_removed": 245,
+  "root_lock_packages_added": 0,
+  "actual_new_native_proofs": 0,
+  "actual_new_generation": 0,
+  "admitted_crypto": {
+    "generation_dispatch_reservations_max": 38,
+    "proof_actions_max": 10,
+    "suite_count": 8,
+    "actual_results": "pending, reservations are not completed keygens"
+  },
+  "new_native_linux_binary_release": false,
+  "production_changes": 0,
+  "parameter_fetches": 0,
+  "qualification_history": "Old source/runtime receipts are component history, not qualification of this new public candidate.",
+  "native_stored_v2": "refused without deleting historical bytes",
+  "metadata_schema_v2": "unrelated and supported",
+  "customer_action_and_governance": "preserved",
+  "scope_limits": [
+    "New source/proof/CI evidence pending",
+    "No portable Linux binary/runtime qualification or release implied",
+    "No production/Cloudflare/account/credential/shared-data mutation",
+    "No dependency/profile upgrade or arbitrary new generation recipe"
+  ]
+}

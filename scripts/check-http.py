@@ -8,7 +8,6 @@ parser.add_argument('--url', help='Test an existing isolated server (do not use 
 parser.add_argument('--token-file', type=pathlib.Path)
 parser.add_argument('--real', action='store_true')
 parser.add_argument('--include-zkir31', action='store_true')
-parser.add_argument('--v2-proof-helper', type=pathlib.Path)
 args = parser.parse_args()
 binary = args.binary.resolve()
 def free_port():
@@ -63,10 +62,10 @@ with tempfile.TemporaryDirectory(prefix='forge-http-e2e-') as directory:
         assert request('/v1/profiles',auth=False)[0]==401
         assert request('/v1/profiles',headers={'Authorization':'Bearer incorrect'})[0]==401
         assert value('/health/ready')['status']=='ready'
-        assert {p['selector'] for p in value('/v1/profiles')['profiles']}=={'ledger8-v2','zkir3','zkir31'}
+        assert {p['selector'] for p in value('/v1/profiles')['profiles']}=={'zkir3','zkir31'}
         assert '/v1/bundles' in value('/openapi.json')['paths']
-        source=(ROOT/'fixtures/assert.zkir').read_bytes()
-        path='/v1/bundles?name=http-assert&profile=ledger8-v2'
+        source=(ROOT/'fixtures/assert-v3.zkir').read_bytes()
+        path='/v1/bundles?name=http-assert&profile=zkir3'
         assert request(path,'POST',source,headers={'Content-Type':'text/plain'})[0]==415
         assert request('/v1/bundles?name=../bad','POST',source)[0]==400
         assert request('/v1/bundles?name=a&input=/etc/passwd','POST',source)[0]==400
@@ -112,6 +111,17 @@ with tempfile.TemporaryDirectory(prefix='forge-http-e2e-') as directory:
         assert request(link,headers={'Range':'bytes=1-2,4-5'})[0]==416
         assert request(f'/v1/bundles/{bundle}/circuits/http-assert/source')[2]==source
         assert request(f'/v1/bundles/{bundle}/circuits/wrong/source')[0]==404
+        assert request('/v1/bundles?name=retired&profile=ledger8-v2','POST',source)[0]==400
+        retired_raw=(ROOT/'fixtures/assert.zkir').read_bytes()
+        assert request('/v1/bundles?name=retired','POST',retired_raw)[0]==400
+        if not args.url:
+            retired_digest=hashlib.sha256(retired_raw).hexdigest(); retired_id=hashlib.sha256(b'retired-record').hexdigest()
+            retired_path=cache/'objects'/retired_digest;retired_path.write_bytes(retired_raw)
+            retired={'schema':1,'bundle_id':retired_id,'name':'retired','source':{'kind':'source','digest':retired_digest,'size':len(retired_raw)},'derivation_id':None,'artifact_set_id':None,'profile':None,'build_fingerprint':None,'ledger_revision':None,'parameter_digest':None,'k':None,'artifacts':[],'generation_ms':None}
+            with sqlite3.connect(cache/'index.sqlite3') as db: db.execute('INSERT INTO bundles VALUES(?,?,0)',(retired_id,json.dumps(retired)));db.commit()
+            assert request('/v1/bundles/'+retired_id)[0]==400
+            assert request('/v1/objects/'+retired_digest)[0]==404
+            assert retired_path.read_bytes()==retired_raw
         if not args.url:
             # Real CLI writer contention holds the store lease; no parameters/keygen required.
             lock=sqlite3.connect(cache/'index.sqlite3',timeout=10);lock.execute('BEGIN IMMEDIATE')
@@ -135,7 +145,7 @@ with tempfile.TemporaryDirectory(prefix='forge-http-e2e-') as directory:
             assert request(link)[2]==source
         proof_receipts=[]
         if args.real:
-            selected=[('ledger8-v2','assert.zkir'),('zkir3','assert-v3.zkir')]
+            selected=[('zkir3','assert-v3.zkir')]
             if args.include_zkir31:selected.append(('zkir31','assert-v31.zkir'))
             for selector,fixture in selected:
                 raw=(ROOT/'fixtures'/fixture).read_bytes()
@@ -159,10 +169,6 @@ with tempfile.TemporaryDirectory(prefix='forge-http-e2e-') as directory:
                     worker=pathlib.Path(os.environ.get(variable,binary.parent/name))
                     proof=json.loads(run(worker,'qualify-export','--output',exported,'--circuit-name','proof').stdout)
                     assert all(proof[k] for k in ('valid_proof_verified','invalid_statement_rejected','corrupt_proof_rejected','used_exported_artifacts'))
-                    proof_receipts.append({'profile':selector,'downloaded_warm_artifacts_prove_and_reject_invalid_controls':True})
-                else:
-                    proof=json.loads((run(args.v2_proof_helper.resolve(),exported) if args.v2_proof_helper else run(binary,'qualify-export',exported)).stdout)
-                    assert all(proof[k] for k in ('valid_proof_verified','invalid_statement_rejected','corrupt_proof_rejected'))
                     proof_receipts.append({'profile':selector,'downloaded_warm_artifacts_prove_and_reject_invalid_controls':True})
         stats=value('/v1/stats');assert 'requested_path' not in json.dumps(stats)
         assert stats['totals']['hits']>0

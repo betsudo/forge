@@ -154,7 +154,7 @@
     },
     "/v1/profiles": {
       "get": {
-        "summary": "Exact supported v2/v3 backend descriptors",
+        "summary": "Exact supported JSON3.0/3.1 backend descriptors",
         "parameters": [],
         "responses": {
           "200": {
@@ -526,7 +526,6 @@
             "schema": {
               "type": "string",
               "enum": [
-                "ledger8-v2",
                 "zkir3",
                 "zkir31"
               ]
@@ -807,7 +806,6 @@
             "schema": {
               "type": "string",
               "enum": [
-                "ledger8-v2",
                 "zkir3",
                 "zkir31"
               ]
@@ -1931,7 +1929,6 @@
           },
           "input_format": {
             "enum": [
-              "midnight-zkir-v2-json",
               "midnight-zkir-v3-json",
               "midnight-zkir-v3.1-json"
             ]
@@ -2020,7 +2017,6 @@
               },
               "format": {
                 "enum": [
-                  "midnight-zkir-v2-json",
                   "midnight-zkir-v3-json",
                   "midnight-zkir-v3.1-json"
                 ]

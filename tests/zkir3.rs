@@ -23,7 +23,7 @@ fn rejects_wrong_profile_and_unknown_versions() {
     assert!(
         engine::parse(
             include_bytes!("../fixtures/assert-v3.zkir"),
-            Some(ProfileSelector::Ledger8V2)
+            Some(ProfileSelector::Zkir31)
         )
         .is_err()
     );
@@ -112,23 +112,6 @@ fn real_v3_proofs_cache_identity_and_profile_separation() {
         cold["worker"]["source_revision"],
         midnight_zkir_forge::zkir3::REVISION
     );
-    let v2path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/assert.zkir");
-    let v2 = run(
-        temp.path(),
-        &["prepare", v2path.to_str().unwrap(), "--name", "same"],
-    );
-    assert_ne!(v2["bundle_id"], cold["bundle_id"]);
-    assert_ne!(v2["derivation_id"], cold["derivation_id"]);
-    let get_ir = |result: &Value| {
-        result["export"]["files"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|f| f["kind"] == "binary_ir")
-            .unwrap()["sha256"]
-            .clone()
-    };
-    assert_ne!(get_ir(&v2), get_ir(&cold));
     let id = cold["bundle_id"].as_str().unwrap();
     run(temp.path(), &["evict", id]);
     let regenerated = run(temp.path(), &["ensure", id]);
@@ -197,12 +180,49 @@ fn processes_join_v3_generation() {
     assert_eq!(a["artifact_set_id"], b["artifact_set_id"]);
 }
 #[test]
-fn old_v2_record_fields_remain_absent() {
+fn retired_v2_import_is_rejected_without_writing_source() {
     let temp = tempfile::tempdir().unwrap();
     let store = Store::open(temp.path()).unwrap();
-    let input = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/assert.zkir");
-    let record = application::import(&store, &input, None).unwrap();
-    let json = serde_json::to_value(record).unwrap();
-    assert!(json.get("format").is_none());
-    assert!(json.get("worker").is_none());
+    assert!(
+        application::import_bytes_with_profile(
+            &store,
+            include_bytes!("../fixtures/assert.zkir"),
+            "retired",
+            None
+        )
+        .is_err()
+    );
+    let count: u64 = store
+        .db
+        .query_row("SELECT count(*) FROM bundles", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(count, 0);
+}
+
+#[test]
+fn stored_retired_records_are_not_readable_and_are_not_deleted() {
+    let root = tempfile::tempdir().unwrap();
+    let store = Store::open(root.path()).unwrap();
+    let raw = include_bytes!("../fixtures/assert.zkir");
+    let source = store.put(raw).unwrap();
+    let record = serde_json::json!({"schema":1,"bundle_id":"a".repeat(64),"name":"retired","source":{"kind":"source","digest":source,"size":raw.len()},"derivation_id":null,"artifact_set_id":null,"profile":null,"build_fingerprint":null,"ledger_revision":null,"parameter_digest":null,"k":null,"artifacts":[],"generation_ms":null});
+    store
+        .db
+        .execute(
+            "INSERT INTO bundles VALUES(?1,?2,0)",
+            ["a".repeat(64), record.to_string()],
+        )
+        .unwrap();
+    assert!(store.load(&"a".repeat(64)).is_err());
+    assert_eq!(
+        std::fs::read(store.object_path(&source).unwrap()).unwrap(),
+        raw
+    );
+    assert_eq!(
+        store
+            .db
+            .query_row("SELECT count(*) FROM bundles", [], |r| r.get::<_, u64>(0))
+            .unwrap(),
+        1
+    );
 }

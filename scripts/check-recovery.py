@@ -45,7 +45,7 @@ def accounting_fault(store, enabled, table="requests"):
 with tempfile.TemporaryDirectory(prefix='forge-recovery-') as directory:
     temp = Path(directory).resolve()
     store = temp / 'fast'
-    registered = cli(store, 'import', ROOT / 'fixtures/assert.zkir')
+    registered = cli(store, 'import', ROOT / 'fixtures/assert-v3.zkir')
     bundle = registered['bundle_id']
     accounting_fault(store, True)
     error = cli(store, 'ensure', '0' * 64, success=False)['_stderr']
@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory(prefix='forge-recovery-') as directory:
 
     profiles = []
     if args.real:
-        selected=[('ledger8-v2','assert.zkir'),('zkir3','assert-v3.zkir')]
+        selected=[('zkir3','assert-v3.zkir')]
         if args.include_zkir31:selected.append(('zkir31','assert-v31.zkir'))
         for selector, fixture in selected:
             store = temp / selector
@@ -143,7 +143,7 @@ with tempfile.TemporaryDirectory(prefix='forge-recovery-') as directory:
             shutil.rmtree(export)
             rebuilt = cli(store, *ensure)
             assert rebuilt['cache']['hit'] and rebuilt['artifact_set_id'] == identity
-            if selector == 'ledger8-v2':
+            if selector == 'zkir3':
                 proof = invoke([binary, '--params-dir', args.params_dir, 'qualify-export', export])
             else:
                 variable='MIDNIGHT_ZKIR_FORGE_ZKIR31_WORKER' if selector=='zkir31' else 'MIDNIGHT_ZKIR_FORGE_ZKIR3_WORKER'

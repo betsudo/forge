@@ -262,7 +262,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=['pack', 'restore'])
     parser.add_argument('--binary', type=Path, required=True)
-    parser.add_argument('--profile', choices=['ledger8-v2', 'zkir3', 'zkir31'], default='zkir31')
+    parser.add_argument('--profile', choices=['zkir3', 'zkir31'], default='zkir31')
     parser.add_argument('--snapshot-id', required=True)
     parser.add_argument('--partition', required=True)
     parser.add_argument('--max-compressed-bytes', type=int, required=True)

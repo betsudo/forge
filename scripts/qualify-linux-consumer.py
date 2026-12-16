@@ -50,7 +50,7 @@ else:
         installer.inventory(root, manifest)
         installer.runtime(manifest['minimum'])
         installer.smoke(root, manifest)
-        for profile in ['ledger8-v2', 'zkir3', 'zkir31']:
+        for profile in ['zkir3', 'zkir31']:
             params = Path(directory)/profile
             assert not params.exists()
             result = subprocess.run([str(root/'bin/midnight-zkir-forge'), '--profile', profile,

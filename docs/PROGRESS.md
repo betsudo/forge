@@ -1402,3 +1402,21 @@ the design. No hosted runtime, deployment or platform qualification occurred.
   thin-import review passed; examples pin that actual revision. Required hosted
   exact-head CI and governed merge remain pending, without a customer production
   workflow or Marketplace claim.
+
+## 2026-12-16 — scoped public native v2 retirement preparation
+
+- Imported34 exact qualified native/test/helper/OpenAPI files and removed only
+  the4obsolete v2 executables from the audited closure. Root Cargo.lock removes
+  245 package identities/adds0; both worker trees/locks and shared source pins
+  remain byte-identical. No private factory/account/Cloudflare history imported.
+- Current native input/read/generation supports only pinned JSON3.0/3.1. The old
+  assert fixture and historical signed evidence remain solely for refusal and
+  preservation controls. Service metadata forge.publication/v2 is unrelated.
+- Preserved every public customer Action/check.sh/governance gate. Optional real
+  proof CI builds/binds both workers and covers both profiles; no dispatch or
+  portable native release is inferred by preparing that workflow.
+- A finite isolated build/functional/fresh macOS crypto campaign is admitted.
+  Source/operator reviews, builds,38conservative generation reservations/10proof
+  actions and actual exact-head CI remain pending at this source checkpoint.
+  Old c0b/f57 arm64 results are component history only. Production/native shared
+  services, credentials, other checkouts and user artifact data are unchanged.
