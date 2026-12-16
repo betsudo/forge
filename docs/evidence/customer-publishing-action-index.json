@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "issue": 84,
+  "status": "public-source-published-required-ci-pending",
+  "contract": "openspec/changes/customer-publishing-action/",
+  "scope": "account/GPG only; existing complete compiler artifacts or exact raw pre-signed v1/v2 package",
+  "organization_oidc": "not implemented",
+  "hosted_action": "not executed",
+  "production_publication": false,
+  "new_key_generation": 0,
+  "history": [
+    "First Pi call terminal-publication failed after mutable checklist premise change; full reservation spent; typed inactive reconciliation, no aggregate receipt or usage reconstruction.",
+    "Original syntax/Action checks failed; predecessor publication tests passed; correction 1 charged.",
+    "Initial independent Pi review BLOCKED on pre-signed signature readback, handled output rollback and pending readiness evidence. Root also found example credential handoff cleanup. Cloudflare initial scoped PASS did not override other findings.",
+    "Final correction 2 charged after all initial reviews. Pending index/tasks are truthful; exact external source packet binds implementation independently.",
+    "Final Pi remained BLOCKED on literal0600 wording; root/independent reviewer explicitly accepted current-owner-only modes as P3 for invited beta. Actual verdict retained.",
+    "Genuine local pre-signed DID publication and both SDK versions passed after failed origin fixture plus one admitted same-window compatibility continuation; synthetic fixture cleaned.",
+    "Separate activation source made provenance explicit opt-in and clarified accepted file modes; Worker activation deployed independently with no new Action production publication."
+  ],
+  "source_head": "9be2a294f3b25b53a0c11b6c49ca94c800280af3",
+  "acceptance": {
+    "scope": "Local invited-beta publishing component only",
+    "root_receipt_sha256": "b17db70dd656a1231dd92ca49cd692462973bae06d107af1cf1b0f04eb8aa560",
+    "evidence_url": "https://github.com/betsudo/forge/issues/84#issuecomment-7756031043"
+  },
+  "effective_action_source": "5231aee14b250be860870b8f4d2d6d0c1fe2894e",
+  "provenance_privacy": "Signing-mode repository AND revision explicit opt-in; omitted claims source:null; revision needs repository. Superseding launch-activation-readiness contract.",
+  "credential_modes": "Current-owner regular nonsymlink0400/0600/0700 accepted;0600recommended;no group/other access",
+  "actual_pi3": "BLOCKED retained; rootP3/procedural disposition and independent scoped PASS_WITH_NONBLOCKING_LIMIT; not relabeled PiPASS",
+  "measured_pi_leaves": [
+    "55fac8883c1acc1e892eeb50f29a9078b5a58972270cc5bf4aef8ed1f4d867b9",
+    "cf3ea262f23b2b43131d6e13785ed78b98c90df4bf56834794248a429201eff9"
+  ],
+  "unreceipted_developer": {
+    "usage": null,
+    "elapsed": null,
+    "reservation_bytes_spent": 8388608
+  },
+  "qualification": {
+    "component_python_tests": 79,
+    "effective_activation_python_tests": 80,
+    "local_sdk_versions": [
+      "5.0.3",
+      "6.0.0"
+    ],
+    "circuits": 12,
+    "artifact_checks": 72,
+    "compiler_version": "0.36.0",
+    "runtime_version": "0.21.0",
+    "zkir_version": "3.1",
+    "new_signatures": 0,
+    "raw_packet_preserved": true,
+    "replay_revocation_bad_pin_missing_controls": true,
+    "initial_invalid_origin_failure_retained": true,
+    "same_original_window_continuation": true
+  },
+  "package": {
+    "members": 6,
+    "runtime_python_members": 4,
+    "action_metadata": 1,
+    "unchanged_license": 1,
+    "isolated_reproducibility": "passed",
+    "public_revision": "6d4043223139642e586f948c483b6043e0e2dbf7"
+  },
+  "setup_limits": [
+    "Existing registered signer on trusted runner OR prepared raw Forge metadata/signature tree required",
+    "No prepare-only packet export, private signer import or fresh hosted publisher workflow qualification",
+    "No organization/OIDC grants, private artifact hosting, billing, proof or reproducible-build attestation"
+  ],
+  "public_import": {
+    "status": "independently-reviewed-public-source-published-required-ci-pending",
+    "base": "97351dc91ee829124e2102776b6e645f727751dc",
+    "runtime_export": "5231aee14b250be860870b8f4d2d6d0c1fe2894e",
+    "paths": 24,
+    "other_tracked_paths_protected": 432,
+    "focused_python_tests": 80,
+    "native_baseline_unchanged": true,
+    "hosted_required_ci": "pending draft PR",
+    "public_runtime_head": "6d4043223139642e586f948c483b6043e0e2dbf7",
+    "independent_review_sha256": "3181445da3e680e63ce08907ef107ceb8e78cb513be1b69cabcd7122ad53faf9",
+    "public_commit_url": "https://github.com/betsudo/forge/commit/6d4043223139642e586f948c483b6043e0e2dbf7",
+    "github_signature_verified": true
+  }
+}

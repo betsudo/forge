@@ -473,3 +473,14 @@ upgrading existing2/3.0 profiles. New worker profile/format/serialization and
 actual parameters require independent qualification; generic ledger9 transaction
 support remains deferred. Clean owned temporary workspaces/resources after
 retaining reproducible harnesses and receipts. No global cache/container prune.
+
+## Customer publishing distribution — issue84
+
+The focused stdlib publishing client and composite Action distribute existing
+complete JSON3.0/3.1 compiler bundles, preserving original integrity manifests and
+registered account/GPG attribution. They never compile, prove or generate keys.
+The effective public contract is `openspec/changes/customer-publishing-action/`.
+Repository/revision are explicit optional public claims, without workflow defaults.
+Organization/OIDC grants, private hosting, billing, automatic signer setup and a
+real customer hosted-publishing workflow remain outside this slice. This Python
+import does not change or qualify the branch's historical native backend graph.

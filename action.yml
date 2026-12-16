@@ -1,0 +1,85 @@
+name: Publish Midnight ZKIR contract artifacts
+description: Publish existing complete compiler output with an existing registered GPG key, or forward an existing signed publication.
+author: Midnight ZKIR Forge
+inputs:
+  server:
+    description: Forge HTTPS origin.
+    default: https://zkir.download
+  api-key-file:
+    description: Existing current-owner regular nonsymlink Forge API key file with no group or other access. Mode 0600 is recommended. The key is never accepted directly.
+    required: true
+  compiler-dir:
+    description: Complete compiler output, or in signed mode the prepared tree containing every signed inventory path.
+    required: true
+  signing-fingerprint:
+    description: Existing full primary GPG fingerprint registered for the account. Exclusive with signed files.
+  signed-metadata-file:
+    description: Existing raw forge.publication/v1 or v2 publication.json. Requires signed-signature-file.
+  signed-signature-file:
+    description: Existing detached ASCII-armored signature for signed-metadata-file.
+  contract-name:
+    description: Lowercase contract slug (signing mode only).
+  contract-version:
+    description: SemVer or snapshot (signing mode only).
+  zkir-version:
+    description: Exact supported source version, 3.0 or 3.1 (signing mode only).
+  description:
+    description: Publisher-supplied description claim (signing mode only).
+  repository:
+    description: Optional public GitHub repository HTTPS URL claim. Omitted by default, including in private workflows.
+  revision:
+    description: Optional public full commit claim. Requires repository and is never filled from workflow context.
+  source-dir:
+    description: Optional existing public source directory (signing mode only; no discovery outside it).
+  source-files:
+    description: Optional JSON array of existing Compact entrypoint paths, exclusive with source-dir.
+  source-root:
+    description: Optional explicitly approved project root for source-files/source-dir.
+  import-dirs:
+    description: Optional JSON array of up to eight explicitly approved import roots.
+  package-url:
+    description: Optional existing npmjs.com or GitHub Packages public URL claim.
+  timeout:
+    description: Finite total Action deadline in seconds (maximum 3600).
+    default: "600"
+outputs:
+  publication-id:
+    description: SHA-256 of the exact raw signed publication metadata.
+    value: ${{ steps.publish.outputs.publication-id }}
+  compiler-manifest-sha256:
+    description: SHA-256 of the exact original compiler manifest.
+    value: ${{ steps.publish.outputs.compiler-manifest-sha256 }}
+  provider-url:
+    description: Immutable pinned provider base URL.
+    value: ${{ steps.publish.outputs.provider-url }}
+  moving-base-url:
+    description: Mutable snapshot base URL, present only for snapshot publications.
+    value: ${{ steps.publish.outputs.moving-base-url }}
+runs:
+  using: composite
+  steps:
+    - id: publish
+      shell: bash
+      env:
+        INPUT_SERVER: ${{ inputs.server }}
+        INPUT_API_KEY_FILE: ${{ inputs.api-key-file }}
+        INPUT_COMPILER_DIR: ${{ inputs.compiler-dir }}
+        INPUT_SIGNING_FINGERPRINT: ${{ inputs.signing-fingerprint }}
+        INPUT_SIGNED_METADATA_FILE: ${{ inputs.signed-metadata-file }}
+        INPUT_SIGNED_SIGNATURE_FILE: ${{ inputs.signed-signature-file }}
+        INPUT_CONTRACT_NAME: ${{ inputs.contract-name }}
+        INPUT_CONTRACT_VERSION: ${{ inputs.contract-version }}
+        INPUT_ZKIR_VERSION: ${{ inputs.zkir-version }}
+        INPUT_DESCRIPTION: ${{ inputs.description }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_REVISION: ${{ inputs.revision }}
+        INPUT_SOURCE_DIR: ${{ inputs.source-dir }}
+        INPUT_SOURCE_FILES: ${{ inputs.source-files }}
+        INPUT_SOURCE_ROOT: ${{ inputs.source-root }}
+        INPUT_IMPORT_DIRS: ${{ inputs.import-dirs }}
+        INPUT_PACKAGE_URL: ${{ inputs.package-url }}
+        INPUT_TIMEOUT: ${{ inputs.timeout }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/forge_action.py"
+branding:
+  icon: upload-cloud
+  color: blue

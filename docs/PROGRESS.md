@@ -1377,3 +1377,28 @@ the design. No hosted runtime, deployment or platform qualification occurred.
   Owner will create forge-engineer/forge-cloudflare; no sessions were dispatched.
   Cloud deployment, Compact edits, hosted CI and shared installation/cache
   changes remain out of scope. Owned scratch is cleaned after source capture.
+
+## 2026-12-16 — focused customer publishing import
+
+- Imported the accepted account/GPG Action, standalone client, package builder
+  and focused tests without unrelated native/server/factory history. The effective
+  implementation includes explicit public provenance opt-in and owner-only
+  credential-file semantics (0600recommended;0400/0700alsoaccepted).
+- Added all focused tests to the normal quality path without dropping existing
+  checks or changing their required names. Initial local component evidence and
+  actual PiBLOCKED/P3/unreceipted developer history remain in the safe index.
+- Exact public-candidate checks, independent import review, real public revision,
+  hosted required CI and release qualification are pending in this checkpoint.
+  No source push, Marketplace/hosted publisher job, org/OIDC, proof/generation,
+  credentials or deployment changes are claimed by this import.
+
+- Initial assembled-tree80Python checks, policy/spec/profile/audit, standalone
+  workflow lint and relative documentation links pass. The deterministic
+  six-member package matches source, repeats identically and imports from an
+  unrelated directory. Independent frozen review/public pin/required CI pending.
+
+- Public runtime6d4043223139642e586f948c483b6043e0e2dbf7 is now on the origin
+  review branch and GitHub reports its configured signature valid. Independent
+  thin-import review passed; examples pin that actual revision. Required hosted
+  exact-head CI and governed merge remain pending, without a customer production
+  workflow or Marketplace claim.
