@@ -1417,3 +1417,24 @@ the design. No hosted runtime, deployment or platform qualification occurred.
   thin-import review passed; examples pin that actual revision. Required hosted
   exact-head CI and governed merge remain pending, without a customer production
   workflow or Marketplace claim.
+
+## 2026-12-16 — synchronize deployment preparation with launched code
+
+- Normally merged actual main158e4480/Action PR93 without rewriting existing PR91
+  history. Accepted main client interfaces/tests and all old quality gates remain.
+- Carried six current production Worker/UI/landing/test files from5231aee as one
+  source closure, preserving named bindings, schema, locks and native pins.
+- Added bounded anonymous checks for both landing assets and documented the
+  actual cf1.1 domain/token authority limit. No token, deployment, schema, artifact
+  or production-account mutation is performed by this preparation. Fresh exact
+  checks, independent review and public PR update remain pending at this checkpoint.
+- The Action beta is now publicly released and verified through PR93; its
+  full runtime6d404322 pin is usable. No hosted customer publishing job or paid
+  customer is inferred. PR91 remains draft until the owner's token gate is met.
+
+- Current assembled source passes44protocol/UI tests,5deployment/smoke guards,
+  all80focusedPython checks, locked build/no-provision dry-run and policy/spec/
+  profile/lint checks. The two external full-artifact campaigns remain excluded
+  by the explicit test filter; fixture OpenPGP keys are synthetic, with no native
+  key generation or production mutation. Independent freeze review and fresh
+  hosted CI are still pending; the production token remains absent.

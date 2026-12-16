@@ -26,7 +26,22 @@ test('unexpected resources, raw secret values, modes and domains fail before dep
  assert.throws(()=>validateBuild({...config,buildContext:{mode:'staging',isPreview:true}},expectedWorker,bytes));
 });
 test('smoke uses bounded public GETs and rejects changed manifest instead of claiming success',async()=>{
- const requests=[];const fake=async(url,init)=>{requests.push({url,init});if(url.endsWith('/v1/sets'))return Response.json({error:'unauthorized'},{status:401});return new Response(url.includes('/compiler/')?'changed manifest':'Forge FetchZkConfigProvider',{headers:{'content-security-policy':"default-src 'none'"}});};
- await assert.rejects(smoke(fake),/manifest changed/);assert.equal(requests.length,4);for(const q of requests){assert.equal(q.init.method,'GET');assert.equal(q.init.redirect,'manual');assert.equal(q.init.credentials,'omit');assert.ok(q.url.startsWith('https://zkir.download/'));assert.equal(q.init.headers,undefined);}
+ const requests=[];const fake=async(url,init)=>{requests.push({url,init});if(url.endsWith('/landing.css'))return new Response('.site-header{display:flex}',{headers:{'content-type':'text/css'}});if(url.endsWith('/landing.js'))return new Response('/* motion-toggle appearance */',{headers:{'content-type':'text/javascript'}});if(url.endsWith('/v1/sets'))return Response.json({error:'unauthorized'},{status:401});return new Response(url.includes('/compiler/')?'changed manifest':'Forge FetchZkConfigProvider',{headers:{'content-security-policy':"default-src 'none'"}});};
+ await assert.rejects(smoke(fake),/manifest changed/);assert.equal(requests.length,6);assert.deepEqual(requests.map(q=>new URL(q.url).pathname),['/','/getting-started','/landing.css','/landing.js','/v1/sets','/102033808/zkir-3.1/midnight-did/1.0.0/compiler/contract-manifest.json']);for(const q of requests){assert.equal(q.init.method,'GET');assert.equal(q.init.redirect,'manual');assert.equal(q.init.credentials,'omit');assert.ok(q.url.startsWith('https://zkir.download/'));assert.equal(q.init.headers,undefined);}
  await assert.rejects(smoke(async()=>new Response(null,{status:302})),/HTTP status/);
+});
+
+test('smoke refuses missing or oversized landing assets before later reads',async()=>{
+ for(const [badPath,body,headers,pattern] of [
+  ['/landing.css','not CSS',{'content-type':'text/html'},/CSS content type/],
+  ['/landing.css','.site-header'+ 'x'.repeat(131072),{'content-type':'text/css'},/oversized/],
+  ['/landing.js','not the script',{'content-type':'text/javascript'},/motion script missing/]
+ ]){
+  const paths=[];
+  const fake=async(url,init)=>{const path=new URL(url).pathname;paths.push(path);assert.equal(init.method,'GET');assert.equal(init.credentials,'omit');assert.equal(init.redirect,'manual');assert.equal(init.headers,undefined);
+   if(path===badPath)return new Response(body,{headers});
+   if(path==='/landing.css')return new Response('.site-header{}',{headers:{'content-type':'text/css'}});
+   return new Response('Forge FetchZkConfigProvider',{headers:{'content-security-policy':"default-src 'none'"}});};
+  await assert.rejects(smoke(fake),pattern);assert.equal(paths.at(-1),badPath);assert.ok(!paths.includes('/v1/sets'));
+ }
 });

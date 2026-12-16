@@ -1,3 +1,4 @@
+import {landingStyles, landingScript} from './landing.mjs';
 import { handleContracts, listContracts } from './contracts.mjs';
 import { welcomePage, keysPage, guidePage, secretPage, errorPage, stylesheet, publicationStyles, publicationsPage, clientScript, themeScript, themeStyles } from './ui.mjs';
 import { KINDS, DESCRIPTOR_LIMIT, validateDescriptor, profileForDescriptor, sha256Hex, tupleFromDescriptor, readBounded, descriptorKey, objectKey } from "../local-mvp/validation.mjs";
@@ -14,6 +15,10 @@ function browserError(request,status,code,options={}){return request.headers.get
 function allowedPublishers(env){const ids=[env.OWNER_GITHUB_ID,...(env.PUBLISHER_GITHUB_IDS||'').split(',').filter(Boolean)];if(ids.length>20||ids.some(id=>!/^[1-9]\d{0,19}$/.test(id)))return null;return new Set(ids);}
 
 const stmt=(db,sql,...args)=>db.prepare(sql).bind(...args);
+const sqlNow="CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)";
+const liveSession=`EXISTS (SELECT 1 FROM sessions WHERE token_hash=? AND account_id=? AND csrf=? AND expires_at>${sqlNow})`;
+const signedOut=()=>new Response(null,{status:303,headers:{location:'/', 'set-cookie':'forge_session=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'}});
+async function sessionIsLive(db,session,formCSRF){return Boolean(await stmt(db,`SELECT 1 AS valid WHERE ${liveSession}`,session.token_hash,session.account_id,formCSRF).first());}
 async function bounded(request,cap){return readBounded({body:request.body,size:Number(request.headers.get('content-length'))||undefined},cap,'request');}
 async function hmac(secret,value){const k=await crypto.subtle.importKey('raw',text.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return encode(new Uint8Array(await crypto.subtle.sign('HMAC',k,text.encode(value))));}
 function decode(value,cap){if(typeof value!=='string'||value.length>Math.ceil(cap/3)*4||value.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(value))throw Error('encoding');let b;if(typeof Uint8Array.fromBase64==='function')b=Uint8Array.fromBase64(value);else{const decoded=atob(value);b=new Uint8Array(decoded.length);for(let i=0;i<decoded.length;i++)b[i]=decoded.charCodeAt(i);}if(b.length>cap)throw Error('size');return b;}
@@ -87,13 +92,19 @@ async function handle(request,env){
  }
  const who=await account(request,env,request.method==='POST'?'publish':'status');
  const contractResponse=await handleContracts(request,env,{who,authorize:()=>account(request,env,'publish')});if(contractResponse)return contractResponse;
+ if(request.method==='GET'&&url.pathname==='/landing.css')return new Response(landingStyles,{headers:{'content-type':'text/css;charset=utf-8','cache-control':'no-store'}});
+ if(request.method==='GET'&&url.pathname==='/landing.js')return new Response(landingScript,{headers:{'content-type':'text/javascript;charset=utf-8','cache-control':'no-store'}});
  if(request.method==='GET'&&url.pathname==='/style.css')return new Response(stylesheet+publicationStyles+themeStyles,{headers:{'content-type':'text/css;charset=utf-8','cache-control':'no-store'}});
  if(request.method==='GET'&&url.pathname==='/ui.js')return new Response(clientScript+themeScript,{headers:{'content-type':'text/javascript;charset=utf-8','cache-control':'no-store'}});
  if(request.method==='GET'&&(url.pathname==='/getting-started'||(url.pathname==='/'&&url.searchParams.get('view')==='guide')))return guidePage({csrf:who?.session?.csrf??null,origin});
  if(request.method==='GET'&&url.pathname==='/'){
  if(!who?.session)return welcomePage();
  const rows=(await stmt(env.DB,'SELECT id,name,selector,source_sha,created_at FROM publications WHERE account_id=? ORDER BY created_at DESC LIMIT 50',who.id).all()).results;
- const keys=(await stmt(env.DB,'SELECT id,label,expires_at,revoked_at FROM api_keys WHERE account_id=? ORDER BY created_at DESC LIMIT 20',who.id).all()).results;
+ const keys=(await stmt(env.DB,`WITH observed(now) AS (SELECT ${sqlNow}), active AS (
+ SELECT id,label,expires_at,revoked_at,created_at,observed.now AS observed_at,1 AS active FROM api_keys,observed WHERE account_id=? AND revoked_at IS NULL AND expires_at>observed.now
+ ), history AS (
+ SELECT id,label,expires_at,revoked_at,created_at,observed.now AS observed_at,0 AS active FROM api_keys,observed WHERE account_id=? AND NOT(revoked_at IS NULL AND expires_at>observed.now) ORDER BY created_at DESC,id LIMIT 20
+ ) SELECT * FROM active UNION ALL SELECT * FROM history ORDER BY active DESC,created_at DESC,id`,who.id,who.id).all()).results;
  const csrf=who.session.csrf,view=url.searchParams.get('view');
  if(view==='keys')return keysPage({keys,csrf});
  if(view==='guide')return guidePage({csrf,origin});
@@ -101,15 +112,28 @@ async function handle(request,env){
  return publicationsPage({publications:await listContracts(env,who.id),csrf,query,profile,legacyCount:rows.length});
  }
  if(request.method==='POST'&&(url.pathname.startsWith('/api/keys')||url.pathname==='/auth/logout')){
- if(!who?.session||request.headers.has('authorization'))return browserError(request,401,'session_required');
- const form=new URLSearchParams(new TextDecoder().decode(await bounded(request,4096)));if(!csrf(request,who.session,origin,form.get('csrf')))return browserError(request,403,'csrf',{csrf:who.session.csrf});
- if(url.pathname==='/auth/logout'){await stmt(env.DB,'DELETE FROM sessions WHERE token_hash=?',who.session.token_hash).run();return new Response(null,{status:303,headers:{location:'/', 'set-cookie':'forge_session=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'}});}
+ if(request.headers.has('authorization'))return browserError(request,401,'session_required');
+ let session=who?.session;
+ if(url.pathname==='/auth/logout'&&!session){const token=cookies(request).forge_session;if(token)session=await stmt(env.DB,'SELECT * FROM sessions WHERE token_hash=?',await hash(token)).first();}
+ if(!session&&url.pathname!=='/auth/logout')return browserError(request,401,'session_required');
+ const form=new URLSearchParams(new TextDecoder().decode(await bounded(request,4096))),formCSRF=form.get('csrf');
+ if(request.headers.get('origin')!==origin||(session&&!csrf(request,session,origin,formCSRF)))return browserError(request,403,'csrf',{csrf:session?.csrf??null});
+ if(url.pathname==='/auth/logout'){if(session)await stmt(env.DB,'DELETE FROM sessions WHERE token_hash=? AND account_id=?',session.token_hash,session.account_id).run();return signedOut();}
  if(url.pathname==='/api/keys'){
  const id=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(16).padStart(2,'0')).join(''),token='fk_'+id+'_'+random();
- const result=await stmt(env.DB,"INSERT INTO api_keys SELECT ?,?,?,?,?,?,NULL,? WHERE (SELECT count(*) FROM api_keys WHERE account_id=?)<20",id,who.id,await hash(token),'Forge CLI','publish status',Date.now()+30*86400000,Date.now(),who.id).run();
- if(!result.meta.changes)return problem(429,'key_limit');return secretPage({token,csrf:who.session.csrf});
+ const result=await stmt(env.DB,`INSERT INTO api_keys SELECT ?,?,?,?,?,${sqlNow}+30*86400000,NULL,${sqlNow} WHERE ${liveSession} AND (SELECT count(*) FROM api_keys WHERE account_id=? AND revoked_at IS NULL AND expires_at>${sqlNow})<20 AND (SELECT count(*) FROM api_keys WHERE account_id=?)<2000`,id,who.id,await hash(token),'Forge CLI','publish status',session.token_hash,who.id,formCSRF,who.id,who.id).run();
+ if(result.meta.changes!==1){
+  if(!await sessionIsLive(env.DB,session,formCSRF))return browserError(request,401,'session_required');
+  const counts=await stmt(env.DB,`SELECT count(*) AS total,sum(CASE WHEN revoked_at IS NULL AND expires_at>${sqlNow} THEN 1 ELSE 0 END) AS active FROM api_keys WHERE account_id=?`,who.id).first();
+  const code=counts.total>=2000?'key_history_limit':counts.active>=20?'key_limit':'key_not_created';
+  return browserError(request,code==='key_not_created'?409:429,code,{csrf:session.csrf});
  }
- const match=/^\/api\/keys\/([0-9a-f]{12})\/revoke$/.exec(url.pathname);if(!match)return problem(404,'not_found');const result=await stmt(env.DB,'UPDATE api_keys SET revoked_at=? WHERE id=? AND account_id=? AND revoked_at IS NULL',Date.now(),match[1],who.id).run();return result.meta.changes?new Response(null,{status:303,headers:{location:'/?view=keys'}}):problem(404,'not_found');
+ return secretPage({token,csrf:session.csrf});
+ }
+ const match=/^\/api\/keys\/([0-9a-f]{12})\/revoke$/.exec(url.pathname);if(!match)return problem(404,'not_found');
+ const result=await stmt(env.DB,`UPDATE api_keys SET revoked_at=${sqlNow} WHERE id=? AND account_id=? AND revoked_at IS NULL AND ${liveSession}`,match[1],who.id,session.token_hash,who.id,formCSRF).run();
+ if(result.meta.changes===1)return new Response(null,{status:303,headers:{location:'/?view=keys'}});
+ return await sessionIsLive(env.DB,session,formCSRF)?problem(404,'not_found'):browserError(request,401,'session_required');
  }
  if(!who)return problem(401,'unauthorized');
  if(request.method==='POST'&&url.pathname==='/v1/sets'){if(who.id!==env.OWNER_GITHUB_ID)return problem(403,'legacy_export_owner_only_use_contract_publications');return publish(request,env,who);}

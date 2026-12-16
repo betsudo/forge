@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const {default:worker}=await import(process.env.FORGE_TEST_WORKER_MODULE||'../worker.mjs');
+const {Miniflare}=await import(process.env.FORGE_TEST_MINIFLARE||'miniflare');
+const origin='https://zkir.download',owner='102033808',other='828504';
+const token='synthetic-session',csrf='synthetic-csrf',keyID='111111111111';
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+async function fixture(){
+ const mf=new Miniflare({cf:false,enableDevRegistry:false,telemetry:{enabled:false},unsafeLocalExplorer:false,unsafeObservability:false,workers:[{config:{name:'credential-admission-test',compatibilityDate:'2026-12-15',manifest:{mainModule:'index.mjs',modules:{'index.mjs':{type:'esm',contents:'export default {fetch(){return new Response("synthetic fixture")}}'}}},env:{DB:{type:'d1',name:'credential-test-db'}}}}]});
+ const db=await mf.getD1Database('DB');
+ for(const sql of(await fs.readFile(new URL('../schema.sql',import.meta.url),'utf8')).split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(sql).run();
+ const now=(await db.prepare("SELECT CAST((julianday('now')-2440587.5)*86400000 AS INTEGER) AS now").first()).now;
+ assert.ok(Number.isSafeInteger(now)&&Math.abs(now-Date.now())<10000,'qualify the executing D1 clock');
+ for(const [id,label] of [[owner,'Owner'],[other,'Other']])await db.prepare('INSERT INTO accounts VALUES(?,?,?)').bind(id,label,now).run();
+ const env={DB:db,ARTIFACTS:{},EXTERNAL_ORIGIN:origin,OWNER_GITHUB_ID:owner,PUBLISHER_GITHUB_IDS:other,GITHUB_CLIENT_ID:'synthetic',GITHUB_CLIENT_SECRET:'synthetic',SERVER_SECRET:'synthetic-server-secret-'.repeat(3)};
+ const session=async(t=token,c=csrf,id=owner)=>{await db.prepare('DELETE FROM sessions WHERE account_id=?').bind(id).run();await db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').bind(hash(t),id,c,Date.now()+3600000).run();};
+ await session();await session('other-session','other-csrf',other);
+ await db.prepare('INSERT INTO api_keys VALUES(?,?,?,?,?,?,NULL,?)').bind(keyID,owner,hash('synthetic-key'),'Old active key','publish status',Date.now()+3600000,1).run();
+ const request=(path,options={})=>new Request(origin+path,{method:'POST',headers:{cookie:'forge_session='+token,origin,accept:'text/html',...options.headers},body:options.body??'csrf='+csrf});
+ const send=(path,options={})=>worker.fetch(request(path,options),env);
+ const keys=()=>db.prepare('SELECT * FROM api_keys WHERE account_id=? ORDER BY id').bind(owner).all().then(r=>r.results);
+ return {mf,db,env,session,request,send,keys};
+}
+function heldBody(f,path){
+ const entered=deferred();let controller;
+ const body=new ReadableStream({start(c){controller=c;}}),request=f.request(path);
+ Object.defineProperty(request,'body',{get(){entered.resolve();return body;}});
+ return {entered:entered.promise,result:worker.fetch(request,f.env),resume(){controller.enqueue(new TextEncoder().encode('csrf='+csrf));controller.close();}};
+}
+function sqlBarrier(db,match,{after=false}={}){
+ const entered=deferred(),resume=deferred();
+ const wrap=(statement,sql)=>new Proxy(statement,{get(target,key){
+  if(key==='bind')return(...args)=>wrap(target.bind(...args),sql);
+  if(key==='run'&&match.test(sql))return async()=>{if(!after){entered.resolve();await resume.promise;}const result=await target.run();if(after){entered.resolve();await resume.promise;}return result;};
+  const value=target[key];return typeof value==='function'?value.bind(target):value;
+ }});
+ return {db:{prepare(sql){return wrap(db.prepare(sql),sql);}},entered:entered.promise,resume:()=>resume.resolve()};
+}
+async function seedKeys(f,total,active){
+ await f.db.prepare('DELETE FROM api_keys WHERE account_id=?').bind(owner).run();
+ await f.db.prepare(`WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM n WHERE i+1<?)
+ INSERT INTO api_keys SELECT printf('%012x',i+100),?,'synthetic-hash','History key','publish status',?,CASE WHEN i<? THEN NULL ELSE 1 END,i FROM n`).bind(total,owner,Date.now()+3600000,active).run();
+}
+test('held mutation bodies cannot grant or revoke after logout, expiry or replacement session',async()=>{
+ const f=await fixture();try{
+  for(const path of ['/api/keys','/api/keys/'+keyID+'/revoke'])for(const change of ['logout','expire','relogin']){
+   await f.session();const before=await f.keys();const held=heldBody(f,path);await held.entered;
+   if(change==='logout')assert.equal((await f.send('/auth/logout')).status,303);
+   if(change==='expire')await f.db.prepare('UPDATE sessions SET expires_at=0 WHERE token_hash=?').bind(hash(token)).run();
+   if(change==='relogin')await f.session('replacement','replacement-csrf');
+   held.resume();const response=await held.result;assert.equal(response.status,401,path+' '+change);assert.doesNotMatch(await response.text(),/fk_[a-f0-9]{12}_/);
+   assert.deepEqual(await f.keys(),before,'no stale mutation may change a key row');
+  }
+ }finally{await f.mf.dispose();}
+});
+test('live session and expiry are checked at real SQL execution, not a prior JS read',async()=>{
+ const f=await fixture();try{
+  for(const path of ['/api/keys','/api/keys/'+keyID+'/revoke'])for(const change of ['logout','expire','relogin']){
+   await f.session();const before=await f.keys();
+   const gate=sqlBarrier(f.db,/^(INSERT INTO api_keys|UPDATE api_keys SET revoked_at)/);
+   const pending=worker.fetch(f.request(path),{...f.env,DB:gate.db});await gate.entered;
+   if(change==='logout')assert.equal((await f.send('/auth/logout')).status,303);
+   if(change==='expire')await f.db.prepare('UPDATE sessions SET expires_at=0 WHERE token_hash=?').bind(hash(token)).run();
+   if(change==='relogin')await f.session('replacement','replacement-csrf');
+   gate.resume();const response=await pending;assert.equal(response.status,401,path+' '+change);assert.deepEqual(await f.keys(),before);
+  }
+ }finally{await f.mf.dispose();}
+});
+test('a grant already admitted before logout may finish without retroactive cancellation',async()=>{
+ const f=await fixture();try{
+  const gate=sqlBarrier(f.db,/^INSERT INTO api_keys/,{after:true});
+  const pending=worker.fetch(f.request('/api/keys'),{...f.env,DB:gate.db});await gate.entered;
+  assert.equal((await f.send('/auth/logout')).status,303);gate.resume();const response=await pending;assert.equal(response.status,200);
+  const secret=(await response.text()).match(/fk_[a-f0-9]{12}_[A-Za-z0-9_-]{43}/)?.[0];assert.ok(secret);
+  assert.equal((await f.keys()).length,2);assert.equal((await f.db.prepare('SELECT count(*) n FROM sessions WHERE account_id=?').bind(owner).first()).n,0);
+ }finally{await f.mf.dispose();}
+});
+test('active and historical quota boundaries admit exactly one concurrent key without deleting history',async()=>{
+ for(const [total,active,code] of [[19,19,'key_limit'],[1999,2,'key_history_limit']]){
+  const f=await fixture();try{
+   await seedKeys(f,total,active);const responses=await Promise.all([f.send('/api/keys'),f.send('/api/keys')]);assert.deepEqual(responses.map(r=>r.status).sort(),[200,429]);
+   const refused=responses.find(r=>r.status===429);assert.match(await refused.text(),code==='key_limit'?/active key limit/:/history limit/);
+   const granted=responses.find(r=>r.status===200);assert.match(await granted.text(),/fk_[a-f0-9]{12}_[A-Za-z0-9_-]{43}/);
+   assert.equal((await f.keys()).length,total+1);assert.equal((await f.send('/api/keys')).status,429);
+   const row=(await f.keys()).find(k=>k.revoked_at===null);assert.equal((await f.send('/api/keys/'+row.id+'/revoke')).status,303);
+   assert.equal((await f.send('/api/keys')).status,code==='key_limit'?200:429);assert.equal((await f.keys()).length,total+(code==='key_limit'?2:1));
+  }finally{await f.mf.dispose();}
+ }
+});
+test('expired and revoked rows consume history only, and all old active keys remain visible/revocable',async()=>{
+ const f=await fixture();try{
+  await seedKeys(f,35,0);
+  await f.db.prepare('UPDATE api_keys SET revoked_at=NULL,expires_at=1 WHERE id=?').bind('000000000064').run();
+  await f.db.prepare('INSERT INTO api_keys VALUES(?,?,?,?,?,?,NULL,?)').bind(keyID,owner,hash('not-rendered'),'Old active <unsafe>','publish status',Date.now()+3600000,-1).run();
+  await f.db.prepare('INSERT INTO api_keys VALUES(?,?,?,?,?,?,NULL,?)').bind('222222222222',other,hash('foreign-secret'),'Foreign label','publish status',Date.now()+3600000,Date.now()).run();
+  const response=await worker.fetch(new Request(origin+'/?view=keys',{headers:{cookie:'forge_session='+token}}),f.env);assert.equal(response.status,200);const html=await response.text();
+  assert.match(html,/<strong>1<\/strong> active key/);assert.match(html,/Old active &lt;unsafe&gt;/);assert.match(html,new RegExp('/api/keys/'+keyID+'/revoke'));assert.equal((html.match(/class="key-row"/g)||[]).length,21);
+  for(const text of ['Foreign label','foreign-secret',hash('not-rendered')])assert.ok(!html.includes(text));
+  assert.equal((await f.send('/api/keys/'+keyID+'/revoke')).status,303);assert.equal((await f.keys()).length,36);
+  assert.equal((await f.send('/api/keys')).status,200,'dead rows do not exhaust active capacity');
+ }finally{await f.mf.dispose();}
+});
+test('scoped logout is safe when repeated/expired and preserves replacement sessions and API keys',async()=>{
+ const f=await fixture();try{
+  const before=await f.keys();const held=heldBody(f,'/auth/logout');await held.entered;await f.session('replacement','replacement-csrf');held.resume();assert.equal((await held.result).status,303);
+  assert.ok(await f.db.prepare('SELECT 1 FROM sessions WHERE token_hash=?').bind(hash('replacement')).first());
+  assert.equal((await f.send('/auth/logout')).status,303,'old token already absent');assert.deepEqual(await f.keys(),before);
+  assert.ok(await f.db.prepare('SELECT 1 FROM sessions WHERE token_hash=?').bind(hash('other-session')).first());
+  assert.equal((await f.send('/api/keys',{headers:{cookie:'forge_session=replacement'},body:'csrf=replacement-csrf'})).status,200,'replacement session still authorizes a fresh write');
+  await f.db.prepare('UPDATE sessions SET expires_at=0 WHERE token_hash=?').bind(hash('replacement')).run();
+  assert.equal((await f.send('/auth/logout',{headers:{cookie:'forge_session=replacement'},body:'csrf=replacement-csrf'})).status,303);
+  assert.equal(await f.db.prepare('SELECT 1 FROM sessions WHERE token_hash=?').bind(hash('replacement')).first(),null);
+ }finally{await f.mf.dispose();}
+});
+test('browser authority and foreign-key refusals remain intact; database failure is not an empty list',async()=>{
+ const f=await fixture();try{
+  const before=await f.keys();
+  for(const path of ['/api/keys','/api/keys/'+keyID+'/revoke','/auth/logout']){
+   assert.equal((await f.send(path,{headers:{origin:'null'}})).status,403);
+   assert.equal((await f.send(path,{body:'csrf=wrong'})).status,403);
+   assert.equal((await f.send(path,{headers:{authorization:'Bearer synthetic'}})).status,401);
+  }
+  assert.equal((await f.send('/api/keys/'+keyID+'/revoke',{headers:{cookie:'forge_session=other-session'},body:'csrf=other-csrf'})).status,404);assert.deepEqual(await f.keys(),before);
+  const failing={prepare(sql){if(sql.startsWith('WITH observed'))throw Error('synthetic DB fault');return f.db.prepare(sql);}};
+  const response=await worker.fetch(new Request(origin+'/?view=keys',{headers:{cookie:'forge_session='+token}}),{...f.env,DB:failing});assert.notEqual(response.status,200);assert.doesNotMatch(await response.text(),/0<\/strong> active|No CLI keys yet/);
+ }finally{await f.mf.dispose();}
+});

@@ -2,10 +2,26 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import {welcomePage,publicationsPage,keysPage,secretPage,guidePage,clientScript,themeScript,errorPage} from '../ui.mjs';
+import {pilotRequestURL} from '../landing.mjs';
 const csrf='test-csrf',id='a'.repeat(64),pin='b'.repeat(64),base='https://zkir.download/102033808/zkir-3.1/midnight-did/1.0.0/';
 const publication={id,state:'published',contract:{name:'midnight-did',version:'1.0.0'},publisher:{github_id:'102033808',github_login:'Owner'},zkir_version:'3.1',description:'DID contract',circuit_count:12,published_at:1700000000000,base_url:base,expected_manifest_hash:pin,publication_url:base+'publication.json',signature_url:base+'publication.json.asc',verification_url:base+'verification.json',metadata:{compiler:{version:'0.36.0',runtime_version:'0.21.0'},signing_fingerprint:'c'.repeat(40),source:null,files:[{path:'compiler/contract-info.json',bytes:100,sha256:'d'.repeat(64)},{path:'compiler/contract-manifest.json',bytes:200,sha256:pin},{path:'contract/index.js',bytes:480904,sha256:'e'.repeat(64)},{path:'keys/deactivate.prover',bytes:8395465,sha256:'f'.repeat(64)}]},verification:{schema:1,github_id:'102033808',github_login:'Owner',primary_fingerprint:'c'.repeat(40),signing_fingerprint:'c'.repeat(40),checked_at:'2026-12-15T20:00:00.000Z',method:'detached-openpgp-and-current-GitHub-registration'}};
+test('public onboarding has a real client acquisition and runnable pinned provider example',async()=>{
+ const html=await guidePage({origin:'https://zkir.download'}).text();
+ assert.match(html,/releases\/tag\/registry-cli-2026\.12\.16-beta\.1/);assert.match(html,/gpg --verify SHA256SUMS.asc SHA256SUMS/);assert.match(html,/shasum -a 256 -c SHA256SUMS/);assert.match(html,/68177A52E5E37FDCF31DAEF04BEFC05538080D6E/);
+ assert.match(html,/id="try-example"/);assert.match(html,/@midnightntwrk\/midnight-js-fetch-zk-config-provider@6\.0\.0/);assert.match(html,/getVerifierKey\(&#39;deactivate&#39;\)/);assert.match(html,/f3267b83f5d71ef921643bb79cb7c625d9eab1607a234d925be0a8dd569e0d18/);assert.match(html,/Node 22\.12/);assert.match(html,/1593/);
+ const example=html.match(/Save as read-example\.mjs<\/div><pre><code>([\s\S]*?)<\/code>/)?.[1];assert.ok(example);assert.ok(example.includes('\nconst provider'));assert.ok(!example.includes('\\n'));
+ assert.match(html,/<details class="help-details"><summary>Sources, snapshots and optional provenance<\/summary>/);assert.doesNotMatch(html,/<details[^>]*open/);assert.doesNotMatch(html,/name="csrf"|\/api\/keys/);assert.match(html,/artifacts and any selected sources or provenance are public/);
+ const request=new URL(pilotRequestURL);assert.equal(request.origin,'https://github.com');assert.equal(request.pathname,'/betsudo/forge/issues/new');assert.match(request.searchParams.get('body'),/Do not include API keys/);assert.match(request.searchParams.get('body'),/does not automatically grant access/);
+});
+test('active key rendering uses the database observation and refusal pages remain friendly',async()=>{
+ const keys=[{id:'0123456789ab',label:'DB active',expires_at:2,revoked_at:null,observed_at:1,active:1},{id:'1123456789ab',label:'DB expired',expires_at:9999999999999,revoked_at:null,observed_at:1,active:0}];
+ const html=await keysPage({keys,csrf}).text();assert.match(html,/<strong>1<\/strong> active key/);assert.match(html,/\/api\/keys\/0123456789ab\/revoke/);assert.doesNotMatch(html,/\/api\/keys\/1123456789ab\/revoke/);
+ for(const [code,status,text] of [['key_limit',429,'active key limit'],['key_history_limit',429,'history limit'],['key_not_created',409,'not created'],['owner_only',403,'publishing access']]){
+  const response=errorPage({code,status});assert.equal(response.status,status);const body=await response.text();assert.ok(body.includes(text));assert.match(body,/github.com\/betsudo\/forge\/issues\/new/);assert.doesNotMatch(body,/\{"error"/);
+ }
+});
 test('welcome describes app/provider consumption and exposes one GitHub CTA without private controls',async()=>{
- const html=await welcomePage().text();assert.match(html,/Your contracts/);assert.doesNotMatch(html,/ZKIR 3\.0|ZKIR 3\.1/);assert.match(html,/href="\/getting-started"/);assert.match(html,/Connect your app/);assert.match(html,/Publishing is by invitation/);assert.equal((html.match(/href="\/auth\/github\/start"/g)||[]).length,1);assert.doesNotMatch(html,/<script>|\/api\/keys|artifacts\/prover/);
+ const html=await welcomePage().text();assert.match(html,/Smart-contract/);assert.doesNotMatch(html,/ZKIR 3\.0|ZKIR 3\.1/);assert.match(html,/href="\/getting-started"/);assert.match(html,/Fetch in your app/);assert.match(html,/For Midnight builders, with love/);assert.equal((html.match(/href="\/auth\/github\/start"/g)||[]).length,1);assert.doesNotMatch(html,/<script>|\/api\/keys|artifacts\/prover/);
 });
 test('publication UI groups a complete release with provider URL, SDK pin, metadata and literal filtering',async()=>{
  let html=await publicationsPage({publications:[publication],csrf}).text();assert.match(html,/1<\/strong> published release/);assert.match(html,/12 circuits/);assert.match(html,/Copy provider URL/);assert.match(html,/FetchZkConfigProvider/);assert.match(html,new RegExp(pin));assert.match(html,/fetchFunc:/);assert.match(html,/globalThis.fetch/);assert.match(html,/Verified signature/);assert.match(html,/publication\.json\.asc/);assert.doesNotMatch(html,/artifacts\/prover|>Verifier</);assert.match(html,/aria-current="page">Publications/);

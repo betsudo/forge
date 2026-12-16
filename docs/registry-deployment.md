@@ -1,6 +1,6 @@
 # Hosted registry deployment
 
-The production service is [zkir.download](https://zkir.download). Changes to this
+The production service is [zkir.download](https://zkir.download). Once the owner installs the deployment token and the reviewed workflow is merged, changes to this
 hosted slice deploy automatically from `main` after the existing quality gate
 and the hosted-registry checks pass. Customer artifact publishing from GitHub CI
 is a separate feature tracked in [issue84](https://github.com/betsudo/forge/issues/84).
@@ -19,7 +19,7 @@ is a separate feature tracked in [issue84](https://github.com/betsudo/forge/issu
    `cf1.1.0`, `--prebuilt --no-provision`, no `--force` and no secrets file. The
    existing app secrets are explicitly declared by name and inherited by the
    pinned deployment library; their values stay in Cloudflare.
-4. Read-only live checks verify the landing/guide, anonymous private-route denial
+4. Read-only live checks verify the landing/guide and their stylesheet/animation script, anonymous private-route denial
    and the original DID compiler-manifest hash. The Actions summary records the
    source and returned Worker version. This is not a real OAuth login, customer
    publishing, fresh SDK all-circuit or proof-generation qualification.
@@ -45,13 +45,22 @@ Environment secret:
 
 - `CLOUDFLARE_API_TOKEN`: dedicated account-owned token for this pipeline.
 
-Prefer **Workers Editor** scoped only to existing Worker `forge-registry`.
-Custom-domain synchronization may also need **Workers Routes Write** and zone
-read permission scoped only to `zkir.download`. Do not grant platform-wide admin,
-worker creation/deletion, DNS editing, D1 row access or R2 object access. Existing
-bindings do not require direct database/storage permissions for deployment.
-A token that can deploy code can indirectly exercise the Worker's data bindings;
-protect and rotate it accordingly.
+The unchanged pinned `cf1.1.0` command reconciles the configured Custom Domain
+on every deployment. Cloudflare's per-Worker Editor role does not currently
+cover Custom Domains, so a token scoped to only `forge-registry` is insufficient
+for this command. The statically reviewed candidate is **Workers product Editor**
+for only account `3244a89b22728bb80d312fc329a4b278`, plus **Workers Routes Write/Edit**
+for only the `zkir.download` zone. This candidate has not been tested with a live
+token; the owner must explicitly accept its authority over other Workers in that
+account before creating a dedicated finite-expiry token.
+
+Do not add Admin, API-token management, DNS editing, direct D1/R2 roles, all
+accounts/zones or broad platform templates. No unconditional Zone Read need was
+established. Product Editor is broader than one Worker and can alter Worker code,
+settings and secrets; deployed code can use existing data bindings. The absence
+of direct database/storage roles does not isolate those data from deployed code.
+A one-Worker token requires a separately reviewed version-only deployment path
+that avoids domain reconciliation; this pipeline does not implement that path.
 
 The owner creates/enters this credential directly in Cloudflare/GitHub, never in
 chat, a tracked file or build output. No app GitHub OAuth client/server secret is
@@ -102,3 +111,16 @@ read-only smoke checks. Rolling code back does not roll database or R2 data back
 A source PR or configured environment is not proof of a successful CI deployment.
 Record actual main/run/version and live readback after the production credential
 is installed and the first rollout has completed.
+
+## Current source synchronization
+
+The deployment branch integrates public Action/client main158e4480 normally,
+retaining its accepted runtime interfaces and all existing checks. Worker, UI,
+landing and their focused tests are copied from accepted production source
+5231aee14b250be860870b8f4d2d6d0c1fe2894e (Worker6967ef26). This keeps session SQL
+admission fences, active/history key limits and live onboarding together. The
+initial e62cfd1 green checks are historical; fresh exact-head checks and independent
+review are required. No migration or resource-binding change accompanies this sync.
+
+The dedicated production token is still a manual owner gate. A passing draft PR
+is preparation evidence, not an actual GitHub production deployment.
