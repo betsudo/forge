@@ -1514,3 +1514,15 @@ into the existing draft deployment branch. Both native and hosted-registry CI
 checks remain required, and current production Worker/UI and client bytes are
 unchanged. Fresh union validation and hosted checks are pending. This prepares
 source only; the production deployment token and first-rollout gate remain open.
+
+## 2026-12-16 — two small registry security protections
+
+Issue97 adds hostname-only30day HSTS, restricted unused browser capabilities,
+no-referrer/opener isolation and a private/site CORP default that preserves
+public provider cross-origin headers. Credential parsing rejects ambiguous
+cookies, empty Authorization fallback and oversized OAuth inputs before lookup.
+Existing session/CSRF/allowlist/scopes/schema and cryptographic pins are intact.
+Fresh selected48Node and80Python checks passed; three strengthened tests fail
+against the actual previous Worker. No generation/proof/production mutation
+was part of these checks. Independent source review, public exact-head CI and
+actual deployment/readback are pending; broader86/89 work remains separate.

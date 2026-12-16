@@ -128,3 +128,74 @@ test('browser authority and foreign-key refusals remain intact; database failure
   const response=await worker.fetch(new Request(origin+'/?view=keys',{headers:{cookie:'forge_session='+token}}),{...f.env,DB:failing});assert.notEqual(response.status,200);assert.doesNotMatch(await response.text(),/0<\/strong> active|No CLI keys yet/);
  }finally{await f.mf.dispose();}
 });
+
+
+test('ambiguous and oversized credentials cannot select a session or touch auth storage',async()=>{
+ const f=await fixture();try{
+  const before=await f.keys();let queries=0;
+  const forbidden={prepare(){queries++;throw Error('auth storage must not be touched');}};
+  const env={...f.env,DB:forbidden};
+  const malformed=[
+   {cookie:`forge_session=${token}; forge_session=other-session`},
+   {cookie:`forge_session=; forge_session=${token}`},
+   {cookie:`forge_session=${token}; forge_session=`},
+   {cookie:`forge_session=${'x'.repeat(129)}`},
+   {cookie:'forge_session='},
+   {cookie:`forge_session=${token}`,authorization:''},
+   {cookie:'forge_session=',authorization:'Bearer fk_111111111111_'+'a'.repeat(43)},
+   {authorization:'x'.repeat(129)},
+  ];
+  for(const headers of malformed){
+   const response=await worker.fetch(new Request(origin+'/v1/sets',{headers}),env);
+   assert.equal(response.status,401,JSON.stringify(headers));
+  }
+  for(const cookie of [`forge_session=${token}; forge_session=other-session`,`forge_session=; forge_session=${token}`,`forge_session=${'x'.repeat(129)}`]){
+   const response=await worker.fetch(new Request(origin+'/auth/logout',{method:'POST',headers:{cookie,origin},body:'csrf='+csrf}),env);assert.equal(response.status,401);
+  }
+  assert.equal(queries,0);assert.deepEqual(await f.keys(),before);
+  // Unrelated cookie names and duplicate third-party cookies do not change a valid session.
+  for(const cookie of [`__proto__=x; constructor=y; third=a; third=b; forge_session=${token}`,`forge_session=${token}; other=a=b`]){
+   const response=await worker.fetch(new Request(origin+'/v1/sets',{headers:{cookie}}),f.env);assert.equal(response.status,200);
+  }
+  const valid='fk_222222222222_'+'a'.repeat(43);
+  await f.db.prepare('INSERT INTO api_keys VALUES(?,?,?,?,?,?,NULL,?)').bind('222222222222',owner,hash(valid),'Bearer control','publish status',Date.now()+3600000,Date.now()).run();
+  assert.equal((await worker.fetch(new Request(origin+'/v1/sets',{headers:{authorization:'Bearer '+valid}}),f.env)).status,200);
+  assert.equal((await worker.fetch(new Request(origin+'/v1/sets',{headers:{authorization:'Bearer '+valid,cookie:'forge_session='}}),env)).status,401);assert.equal(queries,0);
+ }finally{await f.mf.dispose();}
+});
+
+test('OAuth callback bounds reject before state lookup while valid denial still consumes once',async()=>{
+ const f=await fixture();try{
+  let queries=0;const env={...f.env,DB:{prepare(){queries++;throw Error('malformed callback must not touch state');}}};
+  const cookie='forge_oauth=browser';
+  const paths=[
+   '/auth/github/callback?state=',
+   '/auth/github/callback?state='+('x'.repeat(129))+'&code=code',
+   '/auth/github/callback?state=s&state=t&code=code',
+   '/auth/github/callback?state=s&code=',
+   '/auth/github/callback?state=s&code='+('x'.repeat(2049)),
+   '/auth/github/callback?state=s&code=a&code=b',
+  ];
+  for(const path of paths)assert.equal((await worker.fetch(new Request(origin+path,{headers:{cookie}}),env)).status,401);
+  for(const bad of ['forge_oauth=; forge_oauth=browser','forge_oauth=browser; forge_oauth=browser','forge_oauth='+('x'.repeat(129))])assert.equal((await worker.fetch(new Request(origin+'/auth/github/callback?state=s&code=code',{headers:{cookie:bad}}),env)).status,401);
+  assert.equal(queries,0);
+  const start=await worker.fetch(new Request(origin+'/auth/github/start'),f.env),target=new URL(start.headers.get('location')),browser=start.headers.get('set-cookie').split(';')[0];
+  const request=()=>new Request(origin+'/auth/github/callback?state='+target.searchParams.get('state')+'&error=access_denied',{headers:{cookie:browser}});
+  assert.equal((await worker.fetch(request(),f.env)).status,401);assert.equal((await f.db.prepare('SELECT count(*) n FROM oauth').first()).n,0);assert.equal((await worker.fetch(request(),f.env)).status,401);
+ }finally{await f.mf.dispose();}
+});
+
+
+test('browser hardening headers cover successful pages, redirects and rejection responses',async()=>{
+ const f=await fixture();try{
+  const requests=[new Request(origin+'/'),new Request(origin+'/auth/github/start'),new Request(origin+'/v1/sets'),new Request(origin+'/auth/github/callback?state=bad')];
+  const statuses=[200,302,401,401];
+  for(let i=0;i<requests.length;i++){
+   const response=await worker.fetch(requests[i],f.env);assert.equal(response.status,statuses[i]);
+   assert.equal(response.headers.get('strict-transport-security'),'max-age=2592000');assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+   assert.equal(response.headers.get('permissions-policy'),'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+   assert.equal(response.headers.get('cross-origin-opener-policy'),'same-origin');assert.equal(response.headers.get('cross-origin-resource-policy'),'same-origin');
+   assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(response.headers.get('x-content-type-options'),'nosniff');assert.equal(response.headers.get('cache-control'),'no-store');
+  }
+ }finally{await f.mf.dispose();}
+});

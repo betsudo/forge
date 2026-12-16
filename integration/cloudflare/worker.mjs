@@ -8,7 +8,16 @@ const text=new TextEncoder(),hex=/^[0-9a-f]{64}$/,keyPattern=/^fk_([0-9a-f]{12})
 const encode=b=>btoa(String.fromCharCode(...b)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
 const random=(n=32)=>encode(crypto.getRandomValues(new Uint8Array(n)));
 const hash=s=>sha256Hex(typeof s==="string"?text.encode(s):s);
-function cookies(request){const c={};for(const item of(request.headers.get("cookie")||"").split(";")){const at=item.indexOf("=");if(at>0)c[item.slice(0,at).trim()]=item.slice(at+1).trim();}return c;}
+function cookies(request){
+ const values=Object.create(null);
+ for(const item of(request.headers.get('cookie')||'').split(';')){
+  const at=item.indexOf('=');if(at<1)continue;
+  const name=item.slice(0,at).trim();if(name!=='forge_session'&&name!=='forge_oauth')continue;
+  const value=item.slice(at+1).trim();
+  values[name]=Object.hasOwn(values,name)||!value||value.length>128?null:value;
+ }
+ return values;
+}
 function reply(status,value,headers={}){return new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json','cache-control':'no-store',...headers}});}
 function problem(status,error){return reply(status,{error});}
 function browserError(request,status,code,options={}){return request.headers.get('accept')?.includes('text/html')?errorPage({status,code,...options}):problem(status,code);}
@@ -24,8 +33,8 @@ async function hmac(secret,value){const k=await crypto.subtle.importKey('raw',te
 function decode(value,cap){if(typeof value!=='string'||value.length>Math.ceil(cap/3)*4||value.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(value))throw Error('encoding');let b;if(typeof Uint8Array.fromBase64==='function')b=Uint8Array.fromBase64(value);else{const decoded=atob(value);b=new Uint8Array(decoded.length);for(let i=0;i<decoded.length;i++)b[i]=decoded.charCodeAt(i);}if(b.length>cap)throw Error('size');return b;}
 function csrf(request,session,origin,value){return session&&request.headers.get('origin')===origin&&value===session.csrf;}
 async function account(request,env,scope){
- const header=request.headers.get('authorization'),cookie=cookies(request).forge_session;
- if(header){if(cookie)return null;const token=header.match(/^Bearer (.+)$/)?.[1],id=token?.match(keyPattern)?.[1];if(!id)return null;
+ const header=request.headers.get('authorization'),authCookies=cookies(request),cookie=authCookies.forge_session;
+ if(request.headers.has('authorization')){if(Object.hasOwn(authCookies,'forge_session')||!header||header.length>128)return null;const token=header.match(/^Bearer (.+)$/)?.[1],id=token?.match(keyPattern)?.[1];if(!id)return null;
  const row=await stmt(env.DB,'SELECT * FROM api_keys WHERE id=?',id).first();if(!row||!allowedPublishers(env)?.has(row.account_id)||row.revoked_at||row.expires_at<=Date.now()||!row.scopes.split(' ').includes(scope)||row.token_hash!==await hash(token))return null;
  return {id:row.account_id,key:row.id};}
  if(!cookie)return null;const row=await stmt(env.DB,'SELECT * FROM sessions WHERE token_hash=?',await hash(cookie)).first();
@@ -79,7 +88,7 @@ async function handle(request,env){
  return new Response(null,{status:302,headers:{location:target.href,'set-cookie':`forge_oauth=${browser}; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`}});
  }
  if(request.method==='GET'&&url.pathname==='/auth/github/callback'){
- const states=url.searchParams.getAll('state'),codes=url.searchParams.getAll('code'),browser=cookies(request).forge_oauth;if(states.length!==1||!browser)return problem(401,'oauth_binding');
+ const states=url.searchParams.getAll('state'),codes=url.searchParams.getAll('code'),browser=cookies(request).forge_oauth;if(states.length!==1||!states[0]||states[0].length>128||!browser||codes.length>1||codes.some(code=>!code||code.length>2048))return problem(401,'oauth_binding');
  const row=await stmt(env.DB,'DELETE FROM oauth WHERE state_hash=? AND browser_hash=? RETURNING expires_at',await hash(states[0]),await hash(browser)).first();if(!row||row.expires_at<=Date.now())return problem(401,'oauth_binding');
  if(codes.length!==1||url.searchParams.has('error'))return problem(401,'oauth_denied');
  let identity;try{identity=await githubIdentity(codes[0],await hmac(env.SERVER_SECRET,states[0]+':'+browser),env);}catch{return problem(502,'github_auth_failed');}
@@ -114,6 +123,7 @@ async function handle(request,env){
  if(request.method==='POST'&&(url.pathname.startsWith('/api/keys')||url.pathname==='/auth/logout')){
  if(request.headers.has('authorization'))return browserError(request,401,'session_required');
  let session=who?.session;
+ const authCookies=cookies(request);if(url.pathname==='/auth/logout'&&Object.hasOwn(authCookies,'forge_session')&&!authCookies.forge_session)return browserError(request,401,'session_required');
  if(url.pathname==='/auth/logout'&&!session){const token=cookies(request).forge_session;if(token)session=await stmt(env.DB,'SELECT * FROM sessions WHERE token_hash=?',await hash(token)).first();}
  if(!session&&url.pathname!=='/auth/logout')return browserError(request,401,'session_required');
  const form=new URLSearchParams(new TextDecoder().decode(await bounded(request,4096))),formCSRF=form.get('csrf');
@@ -142,4 +152,4 @@ async function handle(request,env){
  if(request.method==='GET'&&match){const row=await publication(env.DB,match[1],who.id);if(!row)return problem(404,'not_found');if(match[2])return download(env,row,match[2]);return reply(200,{schema:1,id:row.id,name:row.name,profile:row.selector,receipt:JSON.parse(row.receipt)});}
  return problem(404,'not_found');
 }
-export default{async fetch(request,env){let response;try{response=await handle(request,env);}catch{response=problem(400,'request_rejected');}const headers=new Headers(response.headers);if(!headers.has('cache-control'))headers.set('cache-control','no-store');for(const[k,v]of Object.entries({'referrer-policy':'same-origin','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}))headers.set(k,v);return new Response(response.body,{status:response.status,headers});}};
+export default{async fetch(request,env){let response;try{response=await handle(request,env);}catch{response=problem(400,'request_rejected');}const headers=new Headers(response.headers);if(!headers.has('cache-control'))headers.set('cache-control','no-store');for(const[k,v]of Object.entries({'referrer-policy':'no-referrer','strict-transport-security':'max-age=2592000','permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','cross-origin-opener-policy':'same-origin','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}))headers.set(k,v);if(!headers.has('cross-origin-resource-policy'))headers.set('cross-origin-resource-policy','same-origin');return new Response(response.body,{status:response.status,headers});}};

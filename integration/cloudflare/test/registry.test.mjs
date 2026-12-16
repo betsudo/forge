@@ -12,6 +12,15 @@ const origin='https://zkir.download', owner='102033808';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const key='fk_0123456789ab_'+'a'.repeat(43), csrf='synthetic-csrf', session='synthetic-session';
 const sourceRoot=fileURLToPath(new URL('../../',import.meta.url));
+function assertBrowserPolicy(response){
+ assert.equal(response.headers.get('strict-transport-security'),'max-age=2592000');
+ assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+ assert.equal(response.headers.get('permissions-policy'),'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+ assert.equal(response.headers.get('cross-origin-opener-policy'),'same-origin');
+ assert.equal(response.headers.get('x-content-type-options'),'nosniff');
+ assert.equal(response.headers.get('cross-origin-resource-policy'),response.headers.get('access-control-allow-origin')==='*'?'cross-origin':'same-origin');
+ assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+}
 async function fixture(){
  const modules={'cloudflare/worker.mjs':{type:'esm',contents:await fs.readFile(new URL('../.cloudflare/output/v1/workers/default/bundle/index.js',import.meta.url),'utf8')}};
  const provider={id:Number(owner),calls:0};
@@ -21,7 +30,7 @@ async function fixture(){
  await db.prepare('INSERT INTO accounts VALUES(?,?,?)').bind(owner,'Owner',Date.now()).run();
  await db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').bind(sha(session),owner,csrf,Date.now()+3600000).run();
  await db.prepare('INSERT INTO api_keys VALUES(?,?,?,?,?,?,NULL,?)').bind('0123456789ab',owner,sha(key),'Test','publish status',Date.now()+3600000,Date.now()).run();
- return {mf,db,provider,fetch:(p,init)=>mf.dispatchFetch(origin+p,{redirect:'manual',...init})};
+ return {mf,db,provider,fetch:async(p,init)=>{const response=await mf.dispatchFetch(origin+p,{redirect:'manual',...init});assertBrowserPolicy(response);return response;}};
 }
 async function wire(directory){
  const raw=await fs.readFile(path.join(directory,'descriptor.json'));const d=JSON.parse(raw),name=d.record.name;
@@ -40,7 +49,7 @@ test('owner-only sessions, CSRF, one-time keys and single-use OAuth state',async
  const minted=await f.fetch('/api/keys',{method:'POST',headers:{...cookie,origin},body:'csrf='+csrf});assert.equal(minted.status,200);const secret=(await minted.text()).match(/fk_[a-f0-9]{12}_[A-Za-z0-9_-]{43}/)?.[0];assert.ok(secret);
  assert.ok(!(await(await f.fetch('/?view=keys',{headers:cookie})).text()).includes(secret));
  const css=await f.fetch('/style.css');assert.equal(css.status,200);assert.match(css.headers.get('content-type'),/text\/css/);assert.match(await css.text(),/--accent:/);
- assert.equal(home.headers.get('referrer-policy'),'same-origin');
+ assert.equal(home.headers.get('referrer-policy'),'no-referrer');
  assert.match(home.headers.get('content-security-policy'),/default-src 'none'; style-src 'self'/);
  for(const view of ['','keys','guide']){const response=await f.fetch('/?view='+view,{headers:cookie});assert.equal(response.status,200);assert.match(await response.text(),/href="\/style.css"/);}
  await f.db.prepare('INSERT INTO publications VALUES(?,?,?,?,?,?,?,?)').bind('a'.repeat(64),owner,'unsafe "><img src=x onerror=alert(1)>','zkir31','b'.repeat(64),'c'.repeat(64),'{}',Date.now()).run();
@@ -118,3 +127,17 @@ test('publish both existing qualified v3 exports, replay and verify downloads th
 });
 
 test('concurrent anonymous OAuth starts cannot exceed the durable bound',async()=>{const f=await fixture();try{const results=await Promise.all(Array.from({length:40},()=>f.fetch('/auth/github/start')));assert.ok(results.every(r=>[302,429].includes(r.status)));assert.equal((await f.db.prepare('SELECT count(*) n FROM oauth').first()).n,32);}finally{await f.mf.dispose();}});
+
+
+test('public error and preflight responses preserve cross-origin consumption with hardening headers',async()=>{
+ const f=await fixture();try{
+  // Malformed auth has no principal but must not bypass public route handling/CORS.
+  for(const method of ['GET','HEAD','OPTIONS']){
+   const response=await f.fetch('/p/'+'f'.repeat(64)+'/missing',{method,headers:{cookie:'forge_session=; forge_session=attacker',authorization:''}});
+   assert.equal(response.status,404);assert.equal(response.headers.get('access-control-allow-origin'),'*');assert.equal(response.headers.get('cross-origin-resource-policy'),'cross-origin');assert.equal(response.headers.get('cache-control'),'no-store');if(method==='HEAD')assert.equal(await response.text(),'');
+  }
+  // Route-level 204 returns before metadata parsing: no credentials or provider work.
+  await f.db.prepare('INSERT INTO contract_publications(id,account_id,name,version,zkir_version,metadata,signature,verification,state,created_at,circuit_count) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind('a'.repeat(64),owner,'example','1.0.0','3.1','{}','synthetic','{}','published',Date.now(),0).run();
+  const options=await f.fetch('/p/'+'a'.repeat(64)+'/keys/alpha.prover',{method:'OPTIONS',headers:{origin:'https://app.example'}});assert.equal(options.status,204);assert.equal(await options.text(),'');assert.equal(options.headers.get('access-control-allow-methods'),'GET, HEAD, OPTIONS');assert.equal(f.provider.calls,0);
+ }finally{await f.mf.dispose();}
+});
