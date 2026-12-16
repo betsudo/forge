@@ -14,7 +14,7 @@ const key='fk_0123456789ab_'+'a'.repeat(43), csrf='synthetic-csrf', session='syn
 const sourceRoot=fileURLToPath(new URL('../../',import.meta.url));
 function assertBrowserPolicy(response){
  assert.equal(response.headers.get('strict-transport-security'),'max-age=2592000');
- assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+ assert.equal(response.headers.get('referrer-policy'),response.headers.get('content-type')?.startsWith('text/html')?'same-origin':'no-referrer');
  assert.equal(response.headers.get('permissions-policy'),'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
  assert.equal(response.headers.get('cross-origin-opener-policy'),'same-origin');
  assert.equal(response.headers.get('x-content-type-options'),'nosniff');
@@ -24,7 +24,7 @@ function assertBrowserPolicy(response){
 async function fixture(){
  const modules={'cloudflare/worker.mjs':{type:'esm',contents:await fs.readFile(new URL('../.cloudflare/output/v1/workers/default/bundle/index.js',import.meta.url),'utf8')}};
  const provider={id:Number(owner),calls:0};
- const mf=new Miniflare({cf:false,enableDevRegistry:false,telemetry:{enabled:false},unsafeLocalExplorer:false,unsafeObservability:false,workers:[{config:{name:'forge-registry-test',compatibilityDate:'2026-12-15',manifest:{mainModule:'cloudflare/worker.mjs',modulesRoot:sourceRoot,modules},env:{DB:{type:'d1',name:'test-db'},ARTIFACTS:{type:'r2',name:'test-artifacts'},EXTERNAL_ORIGIN:{type:'text',value:origin},OWNER_GITHUB_ID:{type:'text',value:owner},PUBLISHER_GITHUB_IDS:{type:'text',value:'828504'},SERVER_SECRET:{type:'text',value:'synthetic-server-secret-'.repeat(3)},GITHUB_CLIENT_ID:{type:'text',value:'synthetic-client'},GITHUB_CLIENT_SECRET:{type:'text',value:'synthetic-provider-secret'}}},dev:{outboundService:{type:'fetcher',handler:async req=>{provider.calls++;provider.last=req.url;if(req.url==='https://github.com/login/oauth/access_token'){const body=await req.json();assert.match(body.code_verifier,/^[A-Za-z0-9_-]{43}$/);return Response.json({access_token:'synthetic-provider-token'});}assert.equal(req.url,'https://api.github.com/user');return Response.json({id:provider.id,login:'Owner'});}}}}]});
+ const mf=new Miniflare({cf:false,enableDevRegistry:false,telemetry:{enabled:false},unsafeLocalExplorer:false,unsafeObservability:false,workers:[{config:{name:'forge-registry-test',compatibilityDate:'2026-12-15',manifest:{mainModule:'cloudflare/worker.mjs',modulesRoot:sourceRoot,modules},env:{DB:{type:'d1',name:'test-db'},ARTIFACTS:{type:'r2',name:'test-artifacts'},EXTERNAL_ORIGIN:{type:'text',value:origin},OWNER_GITHUB_ID:{type:'text',value:owner},SERVER_SECRET:{type:'text',value:'synthetic-server-secret-'.repeat(3)},GITHUB_CLIENT_ID:{type:'text',value:'synthetic-client'},GITHUB_CLIENT_SECRET:{type:'text',value:'synthetic-provider-secret'}}},dev:{outboundService:{type:'fetcher',handler:async req=>{provider.calls++;provider.last=req.url;if(req.url==='https://github.com/login/oauth/access_token'){const body=await req.json();assert.match(body.code_verifier,/^[A-Za-z0-9_-]{43}$/);return Response.json({access_token:'synthetic-provider-token'});}assert.equal(req.url,'https://api.github.com/user');return Response.json({id:provider.id,login:'Owner'});}}}}]});
  const db=await mf.getD1Database('DB');
  for(const sql of (await fs.readFile(new URL('../schema.sql',import.meta.url),'utf8')).split(';').map(s=>s.trim()).filter(Boolean)) await db.prepare(sql).run();
  await db.prepare('INSERT INTO accounts VALUES(?,?,?)').bind(owner,'Owner',Date.now()).run();
@@ -39,7 +39,7 @@ async function wire(directory){
 }
 const auth={authorization:'Bearer '+key};
 const cookie={cookie:'forge_session='+session};
-test('owner-only sessions, CSRF, one-time keys and single-use OAuth state',async()=>{
+test('admitted sessions, CSRF, one-time keys and single-use OAuth state',async()=>{
  const f=await fixture();try{
  assert.equal((await f.fetch('/v1/sets')).status,401);
  const publicGuide=await f.fetch('/getting-started');assert.equal(publicGuide.status,200);assert.match(await publicGuide.text(),/FetchZkConfigProvider/);
@@ -49,7 +49,7 @@ test('owner-only sessions, CSRF, one-time keys and single-use OAuth state',async
  const minted=await f.fetch('/api/keys',{method:'POST',headers:{...cookie,origin},body:'csrf='+csrf});assert.equal(minted.status,200);const secret=(await minted.text()).match(/fk_[a-f0-9]{12}_[A-Za-z0-9_-]{43}/)?.[0];assert.ok(secret);
  assert.ok(!(await(await f.fetch('/?view=keys',{headers:cookie})).text()).includes(secret));
  const css=await f.fetch('/style.css');assert.equal(css.status,200);assert.match(css.headers.get('content-type'),/text\/css/);assert.match(await css.text(),/--accent:/);
- assert.equal(home.headers.get('referrer-policy'),'no-referrer');
+ assert.equal(home.headers.get('referrer-policy'),'same-origin');
  assert.match(home.headers.get('content-security-policy'),/default-src 'none'; style-src 'self'/);
  for(const view of ['','keys','guide']){const response=await f.fetch('/?view='+view,{headers:cookie});assert.equal(response.status,200);assert.match(await response.text(),/href="\/style.css"/);}
  await f.db.prepare('INSERT INTO publications VALUES(?,?,?,?,?,?,?,?)').bind('a'.repeat(64),owner,'unsafe "><img src=x onerror=alert(1)>','zkir31','b'.repeat(64),'c'.repeat(64),'{}',Date.now()).run();
@@ -65,15 +65,17 @@ test('owner-only sessions, CSRF, one-time keys and single-use OAuth state',async
  assert.equal((await f.fetch(cb,{headers:{cookie:browser}})).status,401);
  assert.equal((await f.fetch('/v1/sets',{headers:{...auth,...cookie}})).status,401);
  const login=async()=>{const r=await f.fetch('/auth/github/start'),t=new URL(r.headers.get('location'));return f.fetch('/auth/github/callback?state='+t.searchParams.get('state')+'&code=synthetic-code',{headers:{cookie:r.headers.get('set-cookie').split(';')[0]}});};
- f.provider.id=999;const denied=await login();assert.equal(denied.status,403,JSON.stringify({calls:f.provider.calls,url:f.provider.last}));
+ f.provider.id=0;const denied=await login();assert.equal(denied.status,403,JSON.stringify({calls:f.provider.calls,url:f.provider.last}));
  f.provider.id=Number(owner);const signed=await login();assert.equal(signed.status,303);assert.match(signed.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Lax/);assert.equal(f.provider.calls,4);
  const dbKey=await f.db.prepare('SELECT token_hash FROM api_keys WHERE id=?').bind('0123456789ab').first();assert.equal(dbKey.token_hash,sha(key));
  await f.db.prepare('INSERT INTO accounts VALUES(?,?,?)').bind('999','Foreign',Date.now()).run();
  await f.db.prepare('UPDATE api_keys SET account_id=? WHERE id=?').bind('999','0123456789ab').run();
- assert.equal((await f.fetch('/v1/sets',{headers:auth})).status,401);
+ // A valid key assigned to an admitted member has that member's authority, not the owner's.
+ assert.equal((await f.fetch('/v1/sets',{headers:auth})).status,200);
+ assert.equal((await f.fetch('/v1/sets',{method:'POST',headers:auth,body:'{}'})).status,403);
  }finally{await f.mf.dispose();}
 });
-test('friendly browser CSRF/access errors preserve status and both allowed accounts stay isolated',async()=>{
+test('friendly browser CSRF/identity errors preserve status and two admitted accounts stay isolated',async()=>{
  const f=await fixture();try{
   const before=(await f.db.prepare('SELECT count(*) n FROM api_keys').first()).n;
   for(const originValue of ['null','https://evil.example',undefined]){
@@ -82,7 +84,7 @@ test('friendly browser CSRF/access errors preserve status and both allowed accou
   }
   assert.equal((await f.db.prepare('SELECT count(*) n FROM api_keys').first()).n,before);
   const login=async id=>{f.provider.id=id;const r=await f.fetch('/auth/github/start'),t=new URL(r.headers.get('location'));return f.fetch('/auth/github/callback?state='+t.searchParams.get('state')+'&code=synthetic-code',{headers:{cookie:r.headers.get('set-cookie').split(';')[0],accept:'text/html'}});};
-  const deny=await login(999);assert.equal(deny.status,403);assert.match(await deny.text(),/doesn’t have publishing access|doesn&#39;t have publishing access/);
+  const deny=await login(0);assert.equal(deny.status,403);assert.match(await deny.text(),/identity could not be verified/);
   const admitted=await login(828504);assert.equal(admitted.status,303);const bcookie=admitted.headers.get('set-cookie').split(';')[0];
   const bpage=await f.fetch('/?view=keys',{headers:{cookie:bcookie}});const html=await bpage.text();assert.doesNotMatch(html,/0123456789ab/);
   const bcsrf=html.match(/name="csrf" value="([^"]+)"/)[1];const created=await f.fetch('/api/keys',{method:'POST',headers:{cookie:bcookie,origin},body:'csrf='+bcsrf});assert.equal(created.status,200);const secret=(await created.text()).match(/fk_[a-f0-9]{12}_[A-Za-z0-9_-]{43}/)[0];

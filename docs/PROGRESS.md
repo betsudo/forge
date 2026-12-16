@@ -1,5 +1,24 @@
 # Progress
 
+## 2026-12-17 — issue #98 open GitHub preview source candidate
+
+- Prepared source for a quiet first-30-total-account GitHub preview. Durable
+  `accounts` membership replaces the retired publisher allowlist; canonical numeric
+  provider identity, GPG publication controls and owner-only legacy writes remain
+  separate authorities.
+- Admission and account-scoped session rotation use one conditional D1 batch and
+  check both returned IDs before issuing a cookie. Full capacity and database
+  uncertainty have distinct 503 responses; no account, credential or artifact
+  deletion or compensating rollback is introduced.
+- Added local-Miniflare acceptance coverage for capacity races, duplicate/relogin,
+  transactional session failure, invalid identity and orphan credential refusal.
+  This is pending operator execution and independent identity/concurrency review;
+  it is not runtime, deployment or source-acceptance evidence.
+
+- Initial Pi developer timed out at its300s limit; its attempt and full output allowance remain charged. Initial pre-build protocol invocation and two actual functional failures are retained; no first-try success is claimed.
+- Coordinator-confirmed native browser controls found the issue97 global no-referrer policy causes Origin:null on native POST forms. Owner-authorized working onboarding supersedes only that HTML policy with same-origin; APIs and public SDK responses retain no-referrer and strict Origin/CSRF checks remain. Original97 evidence is historical and did not cover this compatibility defect.
+- The signed admission specification has plain WHEN/THEN while the public structural checker requires bold markers. Its H02-bound bytes remain unchanged: SPEC_FORMAT_BLOCKED, source acceptance pending a separately admitted formatting-only stage; functional results cannot make that check green.
+
 ## 2026-10-20 — owner-revised RC and local compiler goal
 
 - Owner prioritized a Forge-owned representative Passport/midnight-did benchmark,

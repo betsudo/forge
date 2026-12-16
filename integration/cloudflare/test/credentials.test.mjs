@@ -15,7 +15,7 @@ async function fixture(){
  const now=(await db.prepare("SELECT CAST((julianday('now')-2440587.5)*86400000 AS INTEGER) AS now").first()).now;
  assert.ok(Number.isSafeInteger(now)&&Math.abs(now-Date.now())<10000,'qualify the executing D1 clock');
  for(const [id,label] of [[owner,'Owner'],[other,'Other']])await db.prepare('INSERT INTO accounts VALUES(?,?,?)').bind(id,label,now).run();
- const env={DB:db,ARTIFACTS:{},EXTERNAL_ORIGIN:origin,OWNER_GITHUB_ID:owner,PUBLISHER_GITHUB_IDS:other,GITHUB_CLIENT_ID:'synthetic',GITHUB_CLIENT_SECRET:'synthetic',SERVER_SECRET:'synthetic-server-secret-'.repeat(3)};
+ const env={DB:db,ARTIFACTS:{},EXTERNAL_ORIGIN:origin,OWNER_GITHUB_ID:owner,GITHUB_CLIENT_ID:'synthetic',GITHUB_CLIENT_SECRET:'synthetic',SERVER_SECRET:'synthetic-server-secret-'.repeat(3)};
  const session=async(t=token,c=csrf,id=owner)=>{await db.prepare('DELETE FROM sessions WHERE account_id=?').bind(id).run();await db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').bind(hash(t),id,c,Date.now()+3600000).run();};
  await session();await session('other-session','other-csrf',other);
  await db.prepare('INSERT INTO api_keys VALUES(?,?,?,?,?,?,NULL,?)').bind(keyID,owner,hash('synthetic-key'),'Old active key','publish status',Date.now()+3600000,1).run();
@@ -192,10 +192,22 @@ test('browser hardening headers cover successful pages, redirects and rejection 
   const statuses=[200,302,401,401];
   for(let i=0;i<requests.length;i++){
    const response=await worker.fetch(requests[i],f.env);assert.equal(response.status,statuses[i]);
-   assert.equal(response.headers.get('strict-transport-security'),'max-age=2592000');assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+   assert.equal(response.headers.get('strict-transport-security'),'max-age=2592000');assert.equal(response.headers.get('referrer-policy'),response.headers.get('content-type')?.startsWith('text/html')?'same-origin':'no-referrer');
    assert.equal(response.headers.get('permissions-policy'),'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
    assert.equal(response.headers.get('cross-origin-opener-policy'),'same-origin');assert.equal(response.headers.get('cross-origin-resource-policy'),'same-origin');
    assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(response.headers.get('x-content-type-options'),'nosniff');assert.equal(response.headers.get('cache-control'),'no-store');
   }
+ }finally{await f.mf.dispose();}
+});
+
+// Native browser evidence separately demonstrates that no-referrer produces Origin:null.
+// These actual Worker response controls bind every form-bearing document policy.
+test('HTML forms retain same-origin policy while JSON and rejected null-Origin requests stay private',async()=>{
+ const f=await fixture();try{
+  for(const path of ['/', '/?view=keys', '/getting-started']){const r=await worker.fetch(new Request(origin+path,{headers:{cookie:'forge_session='+token}}),f.env);assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/^text\/html/);assert.equal(r.headers.get('referrer-policy'),'same-origin');}
+  const minted=await f.send('/api/keys');assert.equal(minted.status,200);assert.match(await minted.text(),/fk_[a-f0-9]{12}_/);assert.equal(minted.headers.get('referrer-policy'),'same-origin');
+  const refused=await f.send('/api/keys',{headers:{origin:'null'}});assert.equal(refused.status,403);assert.equal(refused.headers.get('referrer-policy'),'same-origin');
+  const json=await worker.fetch(new Request(origin+'/v1/sets'),f.env);assert.equal(json.status,401);assert.equal(json.headers.get('referrer-policy'),'no-referrer');
+  const denied=await worker.fetch(new Request(origin+'/api/keys',{method:'POST',headers:{cookie:'forge_session='+token,origin:'null'},body:'csrf='+csrf}),f.env);assert.equal(denied.status,403);assert.equal(denied.headers.get('referrer-policy'),'no-referrer');
  }finally{await f.mf.dispose();}
 });

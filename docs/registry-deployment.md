@@ -34,7 +34,7 @@ followed by a newer successful deployment; there is no cross-system atomic lock.
 
 Create a GitHub environment named **production**, with deployment branches set
 explicitly to **main only**, no required reviewer (owner selected automatic
-main deployments), and administrator protection bypass disabled. Preserve all
+main deployments), and administrator protection bypass disabled as the desired policy. The Dec17 environment readback still reports administrator bypass enabled; disabling it remains an owner UI action, and this source does not claim it changed. Preserve all
 existing branch rules and mandatory check names.
 
 Environment variable:
@@ -98,8 +98,9 @@ qualification evidence is separate from cached dependencies or fast test results
 ## Failure and recovery
 
 There is no automatic database migration, reset, prototype deletion, resource
-provisioning or artifact regeneration in deployment. Existing production data,
-GitHub publisher allowlist and named bindings must remain unchanged.
+provisioning or artifact regeneration in deployment. Existing production accounts, credentials, artifacts and named bindings must remain unchanged.
+The Worker uses durable `accounts` membership for the first 30 total GitHub accounts;
+the retired publisher-allowlist binding must not be restored.
 
 A failed deploy command can have an uncertain remote outcome; a failed smoke
 check can follow an already-live version. Inspect the Actions log/summary and

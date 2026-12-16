@@ -22,7 +22,7 @@ test('freshness refuses newer main and API redirects/errors without forwarding c
 test('unexpected resources, raw secret values, modes and domains fail before deployment',()=>{
  const config={producer:{name:'@cloudflare/vite-plugin',version:'2.0.3'},settings:{accountId:ACCOUNT},buildContext:{isPreview:false,mode:'production'}},bytes=Buffer.alloc(500);
  assert.match(validateBuild(config,expectedWorker,bytes).bundle_sha256,/^[a-f0-9]{64}$/);
- for(const edit of [w=>w.env.DB.id='b'.repeat(32),w=>w.domains=['example.invalid'],w=>w.env.SERVER_SECRET.value='synthetic-secret',w=>w.env.PUBLISHER_GITHUB_IDS.value='999',w=>w.env.EXTRA={type:'text',value:'unexpected'}]){const w=structuredClone(expectedWorker);edit(w);assert.throws(()=>validateBuild(config,w,bytes));}
+ for(const edit of [w=>w.env.DB.id='b'.repeat(32),w=>w.domains=['example.invalid'],w=>w.env.SERVER_SECRET.value='synthetic-secret',w=>w.env.PUBLISHER_GITHUB_IDS={type:'text',value:'999'},w=>w.env.EXTRA={type:'text',value:'unexpected'}]){const w=structuredClone(expectedWorker);edit(w);assert.throws(()=>validateBuild(config,w,bytes));}
  assert.throws(()=>validateBuild({...config,buildContext:{mode:'staging',isPreview:true}},expectedWorker,bytes));
 });
 test('smoke uses bounded public GETs and rejects changed manifest instead of claiming success',async()=>{

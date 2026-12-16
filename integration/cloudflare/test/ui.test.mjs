@@ -11,12 +11,12 @@ test('public onboarding has a real client acquisition and runnable pinned provid
  assert.match(html,/id="try-example"/);assert.match(html,/@midnightntwrk\/midnight-js-fetch-zk-config-provider@6\.0\.0/);assert.match(html,/getVerifierKey\(&#39;deactivate&#39;\)/);assert.match(html,/f3267b83f5d71ef921643bb79cb7c625d9eab1607a234d925be0a8dd569e0d18/);assert.match(html,/Node 22\.12/);assert.match(html,/1593/);
  const example=html.match(/Save as read-example\.mjs<\/div><pre><code>([\s\S]*?)<\/code>/)?.[1];assert.ok(example);assert.ok(example.includes('\nconst provider'));assert.ok(!example.includes('\\n'));
  assert.match(html,/<details class="help-details"><summary>Sources, snapshots and optional provenance<\/summary>/);assert.doesNotMatch(html,/<details[^>]*open/);assert.doesNotMatch(html,/name="csrf"|\/api\/keys/);assert.match(html,/artifacts and any selected sources or provenance are public/);
- const request=new URL(pilotRequestURL);assert.equal(request.origin,'https://github.com');assert.equal(request.pathname,'/betsudo/forge/issues/new');assert.match(request.searchParams.get('body'),/Do not include API keys/);assert.match(request.searchParams.get('body'),/does not automatically grant access/);
+ const request=new URL(pilotRequestURL);assert.equal(request.origin,'https://github.com');assert.equal(request.pathname,'/betsudo/forge/issues/new');assert.match(request.searchParams.get('body'),/Do not include API keys/);assert.doesNotMatch(html,/invitation|invited|remaining slots/i);assert.match(html,/first 30 total GitHub accounts/);
 });
 test('active key rendering uses the database observation and refusal pages remain friendly',async()=>{
  const keys=[{id:'0123456789ab',label:'DB active',expires_at:2,revoked_at:null,observed_at:1,active:1},{id:'1123456789ab',label:'DB expired',expires_at:9999999999999,revoked_at:null,observed_at:1,active:0}];
  const html=await keysPage({keys,csrf}).text();assert.match(html,/<strong>1<\/strong> active key/);assert.match(html,/\/api\/keys\/0123456789ab\/revoke/);assert.doesNotMatch(html,/\/api\/keys\/1123456789ab\/revoke/);
- for(const [code,status,text] of [['key_limit',429,'active key limit'],['key_history_limit',429,'history limit'],['key_not_created',409,'not created'],['owner_only',403,'publishing access']]){
+ for(const [code,status,text] of [['key_limit',429,'active key limit'],['key_history_limit',429,'history limit'],['key_not_created',409,'not created'],['preview_full',503,'preview is full'],['signin_unavailable',503,'temporarily unavailable'],['invalid_provider_identity',403,'identity could not be verified']]){
   const response=errorPage({code,status});assert.equal(response.status,status);const body=await response.text();assert.ok(body.includes(text));assert.match(body,/github.com\/betsudo\/forge\/issues\/new/);assert.doesNotMatch(body,/\{"error"/);
  }
 });

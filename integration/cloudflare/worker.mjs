@@ -21,11 +21,12 @@ function cookies(request){
 function reply(status,value,headers={}){return new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json','cache-control':'no-store',...headers}});}
 function problem(status,error){return reply(status,{error});}
 function browserError(request,status,code,options={}){return request.headers.get('accept')?.includes('text/html')?errorPage({status,code,...options}):problem(status,code);}
-function allowedPublishers(env){const ids=[env.OWNER_GITHUB_ID,...(env.PUBLISHER_GITHUB_IDS||'').split(',').filter(Boolean)];if(ids.length>20||ids.some(id=>!/^[1-9]\d{0,19}$/.test(id)))return null;return new Set(ids);}
+function canonicalGithubID(value){return typeof value==='string'&&/^[1-9]\d*$/.test(value)&&Number.isSafeInteger(Number(value))&&String(Number(value))===value;}
+function admissionError(request,status,code,headers={}){const response=browserError(request,status,code);return new Response(response.body,{status,headers:{...Object.fromEntries(response.headers),...headers}});}
 
 const stmt=(db,sql,...args)=>db.prepare(sql).bind(...args);
 const sqlNow="CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)";
-const liveSession=`EXISTS (SELECT 1 FROM sessions WHERE token_hash=? AND account_id=? AND csrf=? AND expires_at>${sqlNow})`;
+const liveSession=`EXISTS (SELECT 1 FROM sessions JOIN accounts ON accounts.id=sessions.account_id WHERE sessions.token_hash=? AND sessions.account_id=? AND sessions.csrf=? AND sessions.expires_at>${sqlNow})`;
 const signedOut=()=>new Response(null,{status:303,headers:{location:'/', 'set-cookie':'forge_session=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'}});
 async function sessionIsLive(db,session,formCSRF){return Boolean(await stmt(db,`SELECT 1 AS valid WHERE ${liveSession}`,session.token_hash,session.account_id,formCSRF).first());}
 async function bounded(request,cap){return readBounded({body:request.body,size:Number(request.headers.get('content-length'))||undefined},cap,'request');}
@@ -35,10 +36,10 @@ function csrf(request,session,origin,value){return session&&request.headers.get(
 async function account(request,env,scope){
  const header=request.headers.get('authorization'),authCookies=cookies(request),cookie=authCookies.forge_session;
  if(request.headers.has('authorization')){if(Object.hasOwn(authCookies,'forge_session')||!header||header.length>128)return null;const token=header.match(/^Bearer (.+)$/)?.[1],id=token?.match(keyPattern)?.[1];if(!id)return null;
- const row=await stmt(env.DB,'SELECT * FROM api_keys WHERE id=?',id).first();if(!row||!allowedPublishers(env)?.has(row.account_id)||row.revoked_at||row.expires_at<=Date.now()||!row.scopes.split(' ').includes(scope)||row.token_hash!==await hash(token))return null;
+ const row=await stmt(env.DB,'SELECT api_keys.* FROM api_keys JOIN accounts ON accounts.id=api_keys.account_id WHERE api_keys.id=?',id).first();if(!row||row.revoked_at||row.expires_at<=Date.now()||!row.scopes.split(' ').includes(scope)||row.token_hash!==await hash(token))return null;
  return {id:row.account_id,key:row.id};}
- if(!cookie)return null;const row=await stmt(env.DB,'SELECT * FROM sessions WHERE token_hash=?',await hash(cookie)).first();
- return row&&allowedPublishers(env)?.has(row.account_id)&&row.expires_at>Date.now()?{id:row.account_id,session:row}:null;
+ if(!cookie)return null;const row=await stmt(env.DB,'SELECT sessions.* FROM sessions JOIN accounts ON accounts.id=sessions.account_id WHERE sessions.token_hash=?',await hash(cookie)).first();
+ return row&&row.expires_at>Date.now()?{id:row.account_id,session:row}:null;
 }
 async function githubIdentity(code,verifier,env){
  const r=await fetch('https://github.com/login/oauth/access_token',{method:'POST',headers:{accept:'application/json','content-type':'application/json','user-agent':'Forge'},body:JSON.stringify({client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,code,code_verifier:verifier,redirect_uri:env.EXTERNAL_ORIGIN+'/auth/github/callback'}),redirect:'manual',signal:AbortSignal.timeout(15000)});
@@ -79,7 +80,7 @@ async function download(env,row,kind){
 async function handle(request,env){
  const url=new URL(request.url),origin=env.EXTERNAL_ORIGIN;
  if(!origin||url.origin!==origin||new URL(origin).protocol!=='https:')return problem(400,'invalid_origin');
- if(!env.DB||!env.ARTIFACTS||!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.SERVER_SECRET||env.SERVER_SECRET.length<32||!allowedPublishers(env))return problem(503,'setup_required');
+ if(!env.DB||!env.ARTIFACTS||!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.SERVER_SECRET||env.SERVER_SECRET.length<32||!canonicalGithubID(env.OWNER_GITHUB_ID))return problem(503,'setup_required');
  if(request.method==='GET'&&url.pathname==='/auth/github/start'){
  await stmt(env.DB,'DELETE FROM oauth WHERE expires_at<=?',Date.now()).run();if((await stmt(env.DB,'SELECT count(*) n FROM oauth').first()).n>=32)return problem(429,'login_busy');
  const browser=random(),state=random(),verifier=await hmac(env.SERVER_SECRET,state+':'+browser),challenge=encode(new Uint8Array(await crypto.subtle.digest('SHA-256',text.encode(verifier))));
@@ -92,11 +93,17 @@ async function handle(request,env){
  const row=await stmt(env.DB,'DELETE FROM oauth WHERE state_hash=? AND browser_hash=? RETURNING expires_at',await hash(states[0]),await hash(browser)).first();if(!row||row.expires_at<=Date.now())return problem(401,'oauth_binding');
  if(codes.length!==1||url.searchParams.has('error'))return problem(401,'oauth_denied');
  let identity;try{identity=await githubIdentity(codes[0],await hmac(env.SERVER_SECRET,states[0]+':'+browser),env);}catch{return problem(502,'github_auth_failed');}
- if(typeof identity.id!=='number'||!Number.isSafeInteger(identity.id)||!allowedPublishers(env).has(String(identity.id)))return browserError(request,403,'owner_only');
- const githubID=String(identity.id);
- const stamp=Date.now(),token=random(),csrf=random();await env.DB.batch([
- stmt(env.DB,'INSERT INTO accounts VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET label=excluded.label',githubID,String(identity.login||'Owner').slice(0,80),stamp),
- stmt(env.DB,'DELETE FROM sessions WHERE account_id=? OR expires_at<=?',githubID,stamp),stmt(env.DB,'INSERT INTO sessions VALUES(?,?,?,?)',await hash(token),githubID,csrf,stamp+8*3600000)]);
+ if(typeof identity.id!=='number'||!Number.isSafeInteger(identity.id)||identity.id<=0)return browserError(request,403,'invalid_provider_identity');
+ const githubID=String(identity.id),label=String(identity.login||'GitHub account').slice(0,80);
+ const stamp=Date.now(),token=random(),csrf=random();let results;
+ try{results=await env.DB.batch([
+  stmt(env.DB,'INSERT INTO accounts(id,label,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM accounts WHERE id=?) OR (SELECT count(*) FROM accounts)<30 ON CONFLICT(id) DO UPDATE SET label=excluded.label RETURNING id',githubID,label,stamp,githubID),
+  stmt(env.DB,'DELETE FROM sessions WHERE account_id=? AND EXISTS(SELECT 1 FROM accounts WHERE id=?)',githubID,githubID),
+  stmt(env.DB,'INSERT INTO sessions(token_hash,account_id,csrf,expires_at) SELECT ?,id,?,? FROM accounts WHERE id=? RETURNING account_id',await hash(token),csrf,stamp+8*3600000,githubID)
+ ]);}catch{return admissionError(request,503,'signin_unavailable');}
+ const accountID=results?.[0]?.results?.[0]?.id,sessionID=results?.[2]?.results?.[0]?.account_id;
+ if(accountID===undefined&&sessionID===undefined)return admissionError(request,503,'preview_full',{'retry-after':'3600'});
+ if(accountID!==githubID||sessionID!==githubID)return admissionError(request,503,'signin_unavailable');
  return new Response(null,{status:303,headers:{location:'/', 'set-cookie':`forge_session=${token}; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800`}});
  }
  const who=await account(request,env,request.method==='POST'?'publish':'status');
@@ -124,7 +131,7 @@ async function handle(request,env){
  if(request.headers.has('authorization'))return browserError(request,401,'session_required');
  let session=who?.session;
  const authCookies=cookies(request);if(url.pathname==='/auth/logout'&&Object.hasOwn(authCookies,'forge_session')&&!authCookies.forge_session)return browserError(request,401,'session_required');
- if(url.pathname==='/auth/logout'&&!session){const token=cookies(request).forge_session;if(token)session=await stmt(env.DB,'SELECT * FROM sessions WHERE token_hash=?',await hash(token)).first();}
+ if(url.pathname==='/auth/logout'&&!session){const token=cookies(request).forge_session;if(token)session=await stmt(env.DB,'SELECT sessions.* FROM sessions JOIN accounts ON accounts.id=sessions.account_id WHERE sessions.token_hash=?',await hash(token)).first();}
  if(!session&&url.pathname!=='/auth/logout')return browserError(request,401,'session_required');
  const form=new URLSearchParams(new TextDecoder().decode(await bounded(request,4096))),formCSRF=form.get('csrf');
  if(request.headers.get('origin')!==origin||(session&&!csrf(request,session,origin,formCSRF)))return browserError(request,403,'csrf',{csrf:session?.csrf??null});
@@ -152,4 +159,4 @@ async function handle(request,env){
  if(request.method==='GET'&&match){const row=await publication(env.DB,match[1],who.id);if(!row)return problem(404,'not_found');if(match[2])return download(env,row,match[2]);return reply(200,{schema:1,id:row.id,name:row.name,profile:row.selector,receipt:JSON.parse(row.receipt)});}
  return problem(404,'not_found');
 }
-export default{async fetch(request,env){let response;try{response=await handle(request,env);}catch{response=problem(400,'request_rejected');}const headers=new Headers(response.headers);if(!headers.has('cache-control'))headers.set('cache-control','no-store');for(const[k,v]of Object.entries({'referrer-policy':'no-referrer','strict-transport-security':'max-age=2592000','permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','cross-origin-opener-policy':'same-origin','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}))headers.set(k,v);if(!headers.has('cross-origin-resource-policy'))headers.set('cross-origin-resource-policy','same-origin');return new Response(response.body,{status:response.status,headers});}};
+export default{async fetch(request,env){let response;try{response=await handle(request,env);}catch{response=problem(400,'request_rejected');}const headers=new Headers(response.headers);if(!headers.has('cache-control'))headers.set('cache-control','no-store');for(const[k,v]of Object.entries({'referrer-policy':response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()==='text/html'?'same-origin':'no-referrer','strict-transport-security':'max-age=2592000','permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','cross-origin-opener-policy':'same-origin','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}))headers.set(k,v);if(!headers.has('cross-origin-resource-policy'))headers.set('cross-origin-resource-policy','same-origin');return new Response(response.body,{status:response.status,headers});}};

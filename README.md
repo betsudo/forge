@@ -302,8 +302,8 @@ GitHub Actions flow, environment setup and its qualification limits.
 
 [Forge at zkir.download](https://zkir.download) hosts complete signed compiler
 artifacts for public FetchZkConfigProvider reads. Build with your existing
-Midnight toolchain locally or in CI; publishing currently needs an invited
-GitHub account and registered GPG signer. The hosted publisher accepts ZKIR3.0
+Midnight toolchain locally or in CI; the quiet preview is open to the first 30 total
+GitHub accounts (including existing members), with a registered GPG signer required for publication. The hosted publisher accepts ZKIR3.0
 and3.1 only. The native coordinator now delegates these two formats to their
 unchanged isolated workers; its legacy v2 backend is retired. Source integration
 qualification and a new portable native binary release are separate gates.

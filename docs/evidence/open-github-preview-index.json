@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "issue": 98,
+  "scope": "source-only first-30-total-account GitHub preview candidate",
+  "source_base": "49a84f5858d5e5566ef12797a65db21338f06573",
+  "status": "pending-spec-format-blocked",
+  "claims": {
+    "local_tests_executed": false,
+    "independent_identity_concurrency_review": false,
+    "source_accepted": false,
+    "deployed": false
+  },
+  "required_next": [
+    "operator executes the admitted local suites through bootstrap",
+    "independent reviewer assesses exact candidate identity, concurrency, failure handling and public copy",
+    "coordinator records immutable external candidate and canonical metrics readback"
+  ],
+  "historical_evidence_note": "Earlier registry and publication receipts retain their original scope and do not qualify this account-admission change.",
+  "limits": {
+    "specification": "Original signed normative bytes retained; plain WHEN/THEN fails structural checker; separate formatting-only follow-up required.",
+    "html_policy": "Working native form onboarding overrides issue97 HTML-only no-referrer with same-origin; API/public downloads retain no-referrer and exact CSRF remains.",
+    "Pi1": "interrupted at300s; full allowance charged; not a successful implementation invocation"
+  }
+}

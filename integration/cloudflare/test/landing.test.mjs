@@ -25,8 +25,8 @@ test('approved warm copy and public workflow use real routes, with no private co
  assert.doesNotMatch(html,/Live design preview|index\.html|theme\.js|localhost|\/api\/keys|<form|<input|ZKIR 3\.[01]/);
  assert.equal((html.match(/<h1\b/g)||[]).length,1);assert.match(html,/aria-label="Pause diagram animation"/);
 });
-test('landing example and invitation have explicit useful destinations without automatic signup claims',async()=>{
- const html=await welcomePage().text();assert.match(html,/href="\/getting-started#try-example"/);assert.doesNotMatch(html,/href="[^"]*publication\.json"/);assert.match(html,/Publishing by invitation/);assert.ok(html.includes(pilotRequestURL.replaceAll('&','&amp;')));assert.ok(!html.includes('__PILOT_URL__'));
+test('landing example and open preview have explicit useful destinations without capacity inventions',async()=>{
+ const html=await welcomePage().text();assert.match(html,/href="\/getting-started#try-example"/);assert.doesNotMatch(html,/href="[^"]*publication\.json"/);assert.match(html,/Quiet first-30-account preview/);assert.doesNotMatch(html,/invitation|invited|remaining/i);assert.ok(!html.includes('__PILOT_URL__'));
 });
 test('decorative motion pauses and resumes by user, visibility and reduced preference independently',()=>{
  const b=browser();assert.equal(b.classes.has('motion-paused'),false);
