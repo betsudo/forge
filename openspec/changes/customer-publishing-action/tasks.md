@@ -1,7 +1,7 @@
 # Tasks
 
-- [ ] Import the accepted runtime/test/package closure without unrelated history.
-- [ ] Add focused checks to the unchanged mandatory quality path and qualify the exact public candidate.
+- [x] Import the accepted runtime/test/package closure without unrelated history.
+- [x] Add focused checks to the unchanged mandatory quality path and qualify the exact public candidate.
 - [ ] Independently review identity/authority, signed-byte handling and import scope.
 - [ ] Publish a signed draft PR and replace inert examples with the actual public full revision.
 - [ ] Verify exact-head required CI and governed merge/release gates without bypasses.

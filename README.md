@@ -282,3 +282,22 @@ portable distributions retain identical command bytes. Both names intentionally
 print `zkir-forge ...` for help/version. Scripts parsing the previous legacy
 version prefix must update; the executable alias preserves invocation, not that
 display prefix.
+
+## Hosted publishing beta
+
+[Forge at zkir.download](https://zkir.download) hosts complete signed compiler
+artifacts for public FetchZkConfigProvider reads. Build with your existing
+Midnight toolchain locally or in CI; publishing currently needs an invited
+GitHub account and registered GPG signer. The hosted publisher accepts ZKIR3.0
+and3.1 only. This focused Python delivery leaves the older native baseline in
+this branch unchanged; it is not the public native-v2 retirement change.
+
+Get the [signed stdlib CLI beta](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.16-beta.1)
+and use the [public getting-started guide](https://zkir.download/getting-started).
+Running this client needs no bootstrap/Nix/native generator. Publish complete
+compiler output with `python3 zkforge.py publish`; `publications` browses your
+account's catalog. The [customer Action guide](docs/github-action.md) explains
+trusted CI contexts, signer/prepared-packet prerequisites, optional public source
+and provenance, immutable SDK pins and qualification limits. Its inert example
+will be pinned only after the actual runtime revision is public. API credentials
+are distinct from prover/verifier artifacts. Public readers need no Forge key.

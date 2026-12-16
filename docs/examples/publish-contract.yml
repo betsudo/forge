@@ -1,0 +1,61 @@
+# Inert example: copy into your repository only after reviewing the workflow.
+# Replace the all-zero Action SHA with the published, reviewed full commit SHA.
+# Your existing build/download stage must supply the prepared tree and signed files.
+name: Publish existing Forge artifacts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # pinned checkout v4
+      # Insert your existing build/download step here. This example does not compile
+      # or provision a GPG key on the runner. The signed tree must already exist.
+      - name: Check existing signed build inputs
+        run: |
+          test -f managed/example/compiler/contract-manifest.json
+          test -f publication.json
+          test -f publication.json.asc
+      - name: Prepare temporary protected API key file
+        id: credential
+        shell: bash
+        env:
+          FORGE_API_KEY: ${{ secrets.FORGE_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$FORGE_API_KEY"
+          keydir="$(mktemp -d "$RUNNER_TEMP/forge-publish.XXXXXXXX")"
+          keep=false
+          cleanup() { if [ "$keep" != true ]; then rm -r -- "$keydir"; fi; }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          # Record only the nonsecret handles before writing any credential bytes.
+          printf 'directory=%s\nfile=%s\n' "$keydir" "$keydir/key" >> "$GITHUB_OUTPUT"
+          printf '%s' "$FORGE_API_KEY" > "$keydir/key"
+          keep=true
+          trap - EXIT INT TERM
+      - id: forge
+        uses: betsudo/forge@0000000000000000000000000000000000000000
+        with:
+          api-key-file: ${{ steps.credential.outputs.file }}
+          compiler-dir: managed/example
+          signed-metadata-file: publication.json
+          signed-signature-file: publication.json.asc
+          timeout: "600"
+      - name: Use immutable provider URL
+        env:
+          PUBLICATION_ID: ${{ steps.forge.outputs.publication-id }}
+          PROVIDER_URL: ${{ steps.forge.outputs.provider-url }}
+        run: printf 'publication=%s\nprovider=%s\n' "$PUBLICATION_ID" "$PROVIDER_URL"
+      - name: Remove this job's temporary credential directory
+        if: always() && steps.credential.outputs.directory != ''
+        env:
+          KEY_DIRECTORY: ${{ steps.credential.outputs.directory }}
+        run: |
+          if [ -d "$KEY_DIRECTORY" ] && [ ! -L "$KEY_DIRECTORY" ]; then
+            rm -r -- "$KEY_DIRECTORY"
+          fi

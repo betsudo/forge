@@ -38,3 +38,12 @@ python3 scripts/check-snapshot.py --binary target/debug/zkir-forge
 python3 scripts/check-http.py --binary target/debug/zkir-forge
 python3 scripts/build-docs.py
 python3 scripts/check-docs.py
+
+# Hosted publishing client / customer Action: stdlib-only, no native generation.
+python3 -m py_compile zkforge.py scripts/forge_action.py scripts/forge_client.py scripts/forge_publications.py scripts/forge_sources.py scripts/forge-publish.py scripts/package-forge-action.py
+python3 scripts/check-forge-action.py
+python3 scripts/check-forge-publications.py
+python3 scripts/check-forge-sources.py
+python3 scripts/check-zkforge.py
+python3 scripts/check-forge-publish.py
+actionlint docs/examples/publish-contract.yml
