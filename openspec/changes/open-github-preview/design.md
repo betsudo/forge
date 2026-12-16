@@ -1,0 +1,9 @@
+# Design
+
+Use existing accounts rows as durable membership; no schema migration, deletion, slot reclaim or counter. Bind identity to a trusted GitHub OAuth positive safe-integer numeric ID, never display login or client roles. Keep one-use browser-bound PKCE and fixed callbacks. Owner authority remains the explicit canonical OWNER_GITHUB_ID.
+
+One D1 batch conditionally inserts an account when its id exists or total count is below30, updates only label on conflict, rotates only that account's session and inserts its new session from the admitted account row. RETURNING identities must match before issuing a cookie. D1 failures roll back every statement. A lost response after commit can leave an account plus session without delivered cookie: fresh deliberate signin recovers membership; never compensate with deletion. Parallel same-account logins retain existing last-session-wins semantics.
+
+Session and bearer authentication join existing accounts and preserve credential lifetime, scope, hash, ambiguity and mutation-time checks. Remove obsolete publisher allowlisting/config guard together. Nonowners retain only their existing GPG-bound contract scope; owner-only legacy writes stay owner-only. Full new signups receive503 preview_full with Retry-After3600 and existing-member signin guidance; DB uncertainty returns503 signin_unavailable without pretending full or success. No auto mutation retry. Landing and guide explain a quiet first30-account preview without invented remaining capacity.
+
+Tests use actual local D1 and Worker callbacks, deterministic per-code mocked provider identities, atomic rollback injection and concurrent distinct/same-id requests. No production fixtures or credential access. Required source/independent reviews and canonical metrics precede source acceptance; deployment is separately owned by the coordinator.
