@@ -1441,3 +1441,32 @@ commands, matching the actual package layout, while retaining all assertions
 and worker pins. The spent six generation and three proof reservations and
 original crypto deadline remain in force. Remaining crypto and hosted CI are
 pending; the earlier failed run is not acceptance evidence.
+
+# 2026-12-16 public native retirement accepted
+
+[PR95](https://github.com/betsudo/forge/pull/95) was normally merged at
+`e7667ac57c6a40dac89b1a7ce7a8281dd1ea69de`, with the exact qualified
+`6b77f9a9e7ec0293e78a364078f5a03e43cb8b4c` tree and valid GitHub-reported
+merge signature. Required quality and integrity checks passed under the active
+strict main rules, without bypass. Both pinned worker graphs remain unchanged;
+the root lockfile removes 245 package identities and adds none.
+
+Fresh macOS source checks covered three locked builds, 47 ordinary Rust tests,
+80 client/Action Python tests and 33 functional commands. Both-profile real
+proof/cache/concurrency/HTTP/snapshot/recovery controls passed: ten valid proof
+controls, ten wrong-statement rejections and ten corrupt-proof rejections. The
+meter charged 33 generation-dispatch reservations, including the first failed
+3.1 relocation fixture, under the original 38/10 caps and crypto deadline. These
+are not 33 observed completed keygens. The separate narrow follow-up copied both
+CLI commands; successful 3.0 tests were not repeated and failed work was not refunded.
+The operator preflight failure, initial fixture failure and independent review
+history remain retained in the [scoped index](evidence/public-v3-native-retirement-index.json).
+
+The inherited optional portable Linux workflow was cancelled before candidate
+build, parameter fetch and proofs; its cleanup evidence-upload failure is not a
+passing qualifier. Required Linux source CI passed, but no portable native binary
+release or new Linux runtime proof claim follows. Production and user data were
+unchanged. Four owned rebuildable targets were removed after inactivity checks;
+raw receipts and signed source remain. The source worktree is retained only for
+this documentation closeout. CI91's deployment-token decision and the first paid
+customer experiment remain separate work.
