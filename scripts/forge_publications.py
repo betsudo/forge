@@ -18,6 +18,7 @@ SLUG=re.compile(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?")
 SEMVER=re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?")
 FP=re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 def digest(raw):return hashlib.sha256(raw).hexdigest()
+def exact(value,keys):return isinstance(value,dict) and set(value)==set(keys) and len(value)==len(keys)
 def parse(raw):
  def pairs(items):
   value={}
@@ -102,37 +103,53 @@ def prepare(client,args,publisher):
  if len(raw)>MAX_META or client.TOKEN_RE.search(raw.decode()):raise RuntimeError('publication metadata exceeds limits or contains a credential')
  return root,value,raw,manifest_raw,info_raw
 
-def publish(client,args,server,key):
- identity=client.request(server,key,'/v1/account',timeout=args.timeout).get('publisher')
- if not isinstance(identity,dict) or set(identity)!= {'github_id','github_login'} or not re.fullmatch('[1-9][0-9]{0,19}',str(identity['github_id'])) or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9-]{0,38}',str(identity['github_login'])):raise RuntimeError('server returned invalid publisher identity')
- root,metadata,raw,manifest_raw,info_raw=prepare(client,args,identity);publication_id=digest(raw)
+def validate_publisher(identity):
+ if not exact(identity,{'github_id','github_login'}) or not re.fullmatch('[1-9][0-9]{0,19}',str(identity.get('github_id'))) or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9-]{0,38}',str(identity.get('github_login'))):raise RuntimeError('server returned invalid publisher identity')
+ return identity
+
+def sign_metadata(client,raw,fingerprint,timeout):
+ if not isinstance(fingerprint,str) or not FP.fullmatch(fingerprint.lower()):raise RuntimeError('provide the full primary GPG fingerprint with --signing-key')
  with tempfile.TemporaryDirectory(prefix='forge-publication-sign-') as temporary:
   signature=pathlib.Path(temporary)/'publication.json.asc'
-  signed=subprocess.run(['gpg','--batch','--yes','--armor','--detach-sign','--local-user',metadata['signing_fingerprint'],'--output',str(signature)],input=raw,capture_output=True,timeout=min(args.timeout,120))
-  if signed.returncode!=0:raise RuntimeError('GPG signing failed; unlock your configured signing key locally and retry')
-  armor=client._read_file(signature,16384,'publication signature').decode('ascii')
- wire={'publication_b64':base64.b64encode(raw).decode(),'signature':armor,'compiler_manifest_b64':base64.b64encode(manifest_raw).decode(),'compiler_info_b64':base64.b64encode(info_raw).decode()}
- if metadata.get('source_package'):wire['source_manifest_b64']=base64.b64encode(root.sources.raw).decode()
+  signed=subprocess.run(['gpg','--batch','--yes','--armor','--detach-sign','--local-user',fingerprint.lower(),'--output',str(signature)],input=raw,capture_output=True,timeout=min(timeout,120))
+  if signed.returncode!=0:raise RuntimeError('GPG signing failed; unlock the selected signing key locally and retry')
+  return client._read_file(signature,16384,'publication signature').decode('ascii')
+
+def submit(client,server,key,root,metadata,raw,signature,manifest_raw,info_raw,source_manifest_raw,timeout,identity,require_signature_match=False):
+ publication_id=digest(raw)
+ wire={'publication_b64':base64.b64encode(raw).decode(),'signature':signature,'compiler_manifest_b64':base64.b64encode(manifest_raw).decode(),'compiler_info_b64':base64.b64encode(info_raw).decode()}
+ if source_manifest_raw is not None:wire['source_manifest_b64']=base64.b64encode(source_manifest_raw).decode()
  payload=json.dumps(wire,separators=(',',':')).encode()
- value=client.request(server,key,'/v1/contracts','POST',payload,{'Content-Type':'application/json'},args.timeout)
+ value=client.request(server,key,'/v1/contracts','POST',payload,{'Content-Type':'application/json','Content-Length':str(len(payload))},timeout)
  if value.get('id')!=publication_id or value.get('state') not in ('draft','published'):raise RuntimeError('server returned a different publication identity')
  existing_published=value['state']=='published'
  if not existing_published:
   for item in metadata['files']:
    data=read_bundle_file(client,root,item['path'])
-   if len(data)!=item['bytes'] or digest(data)!=item['sha256']:raise RuntimeError('compiler file changed before upload: '+item['path'])
-   result=client.request(server,key,'/v1/contracts/'+publication_id+'/files/'+urllib.parse.quote(item['path'],safe='/'),'PUT',data,{'Content-Type':'application/octet-stream'},args.timeout)
+   if len(data)!=item['bytes'] or digest(data)!=item['sha256']:raise RuntimeError('publication inventory changed before upload: '+item['path'])
+   result=client.request(server,key,'/v1/contracts/'+publication_id+'/files/'+urllib.parse.quote(item['path'],safe='/'),'PUT',data,{'Content-Type':'application/octet-stream','Content-Length':str(len(data))},timeout)
    if result!={k:item[k] for k in ('path','sha256','bytes')}:raise RuntimeError('server acknowledged different artifact bytes')
-  value=client.request(server,key,'/v1/contracts/'+publication_id+'/commit','POST',b'',{'Content-Type':'application/json'},args.timeout)
+  value=client.request(server,key,'/v1/contracts/'+publication_id+'/commit','POST',b'',{'Content-Type':'application/json','Content-Length':'0'},timeout)
  if existing_published and metadata['contract']['version']=='snapshot':
-  value=client.request(server,key,'/v1/contracts/'+publication_id+'/commit','POST',b'',{'Content-Type':'application/json'},args.timeout)
+  value=client.request(server,key,'/v1/contracts/'+publication_id+'/commit','POST',b'',{'Content-Type':'application/json','Content-Length':'0'},timeout)
  base=f"/{identity['github_id']}/zkir-{metadata['zkir_version']}/{metadata['contract']['name']}/{metadata['contract']['version']}/"
  pinned_base=base+publication_id+'/' if metadata['contract']['version']=='snapshot' else base
  if value.get('id')!=publication_id or value.get('state')!='published' or value.get('base_url')!=server+base or value.get('pinned_base_url')!=server+pinned_base or value.get('expected_manifest_hash')!=metadata['integrity']['manifest_sha256']:raise RuntimeError('server returned inconsistent publication receipt')
- # Public consumer verification deliberately sends no credential and follows no redirects.
- for path,expected,cap in [('publication.json',raw,MAX_META),('compiler/contract-manifest.json',manifest_raw,MAX_META)]:
-  req=urllib.request.Request(server+pinned_base+path,headers={'User-Agent':'zkforge-cli/1'})
-  with client.OPENER.open(req,timeout=min(args.timeout,30)) as response:
+ # Anonymous GETs deliberately send no credential and redirects remain disabled.
+ checks=[('publication.json',raw,MAX_META),('compiler/contract-manifest.json',manifest_raw,MAX_META)]
+ # An externally supplied signed packet requires exact signature preservation.
+ # Ordinary CLI/signing replay can create another valid signature over the same raw metadata.
+ if require_signature_match:checks.append(('publication.json.asc',signature.encode('ascii'),16384))
+ for path,expected,cap in checks:
+  req=urllib.request.Request(server+pinned_base+path,headers={'User-Agent':'zkforge-action/1'})
+  with client.OPENER.open(req,timeout=min(timeout,30)) as response:
    client._check_headers(response);received=client._read_response(response,cap)
    if response.status!=200 or received!=expected:raise RuntimeError('public publication readback differs')
  return value
+
+def publish(client,args,server,key):
+ identity=validate_publisher(client.request(server,key,'/v1/account',timeout=args.timeout).get('publisher'))
+ root,metadata,raw,manifest_raw,info_raw=prepare(client,args,identity)
+ armor=sign_metadata(client,raw,metadata['signing_fingerprint'],args.timeout)
+ source_raw=root.sources.raw if metadata.get('source_package') else None
+ return submit(client,server,key,root,metadata,raw,armor,manifest_raw,info_raw,source_raw,args.timeout,identity)

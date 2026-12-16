@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import argparse
+import io
+from unittest import mock
 import hashlib
 import json
 import pathlib
@@ -64,5 +66,21 @@ class CompilerInputTests(unittest.TestCase):
  def test_source_credential_is_not_published(self):
   source=self.root/'public-source';source.mkdir();(source/'main.compact').write_text('// fk_0123456789ab_'+'a'*43);self.args.source_dir=source
   with self.assertRaisesRegex(RuntimeError,'credential'):self.prepare()
+
+ def test_shared_submit_existing_publication_does_not_require_new_signature_bytes_to_match_old(self):
+  root,meta,raw,manifest,info=self.prepare();identifier=publications.digest(raw);server='http://127.0.0.1:8123'
+  base=server+'/102033808/zkir-3.1/my-contract/1.0.0/'
+  receipt={'id':identifier,'state':'published','base_url':base,'pinned_base_url':base,'expected_manifest_hash':publications.digest(manifest)}
+  class Response(io.BytesIO):
+   status=200
+   headers={}
+  def public(req,timeout):
+   self.assertFalse(req.has_header('Authorization'))
+   if req.full_url==base+'publication.json':return Response(raw)
+   if req.full_url==base+'compiler/contract-manifest.json':return Response(manifest)
+   raise AssertionError('Do not compare a newly generated detached signature to the earlier immutable signature')
+  with mock.patch.object(client,'request',return_value=receipt) as request,mock.patch.object(client.OPENER,'open',side_effect=public):
+   observed=publications.submit(client,server,'synthetic',root,meta,raw,'new detached signature',manifest,info,None,10,self.publisher)
+  self.assertEqual(observed,receipt);self.assertEqual(request.call_count,1)
 
 if __name__=='__main__':unittest.main()

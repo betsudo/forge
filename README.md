@@ -291,3 +291,23 @@ stays local. The consumer CLI is `python3 zkforge.py`, with optional source
 attachments described in [source publishing](docs/source-publishing.md).
 See [production deployment](docs/registry-deployment.md) for the main-branch
 GitHub Actions flow, environment setup and its qualification limits.
+
+
+## Hosted publishing beta
+
+[Forge at zkir.download](https://zkir.download) hosts complete signed compiler
+artifacts for public FetchZkConfigProvider reads. Build with your existing
+Midnight toolchain locally or in CI; publishing currently needs an invited
+GitHub account and registered GPG signer. The hosted publisher accepts ZKIR3.0
+and3.1 only. This focused Python delivery leaves the older native baseline in
+this branch unchanged; it is not the public native-v2 retirement change.
+
+Get the [signed stdlib CLI beta](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.16-beta.1)
+and use the [public getting-started guide](https://zkir.download/getting-started).
+Running this client needs no bootstrap/Nix/native generator. Publish complete
+compiler output with `python3 zkforge.py publish`; `publications` browses your
+account's catalog. The [customer Action guide](docs/github-action.md) explains
+trusted CI contexts, signer/prepared-packet prerequisites, optional public source
+and provenance, immutable SDK pins and qualification limits. Its inert example
+pins the published, independently reviewed full runtime revision. API credentials
+are distinct from prover/verifier artifacts. Public readers need no Forge key.
