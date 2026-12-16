@@ -1,9 +1,11 @@
 # Midnight ZKIR Forge
 
 Read SPEC.md, CONTRIBUTING.md, the active openspec/changes contract and docs/PROGRESS.md. Build a local artifact cache first.
-Keep the existing official ledger8 8.1.3 v2 profile pinned. Owner-authorized
-ZKIR3 support is tracked by openspec/changes/zkir3-cache; qualify its exact
-backend and serialization separately. Ledger9 transaction support stays deferred. Do not modify Compact or any other checkout.
+Owner amendment (2026-12-14): retire Ledger8/ZKIR v2 native support entirely.
+Support only the existing pinned JSON3.0 and JSON3.1 worker graphs; preserve
+their backend and serialization pins. Keep historical evidence and unsupported
+stored bytes; source retirement does not authorize data deletion. Ledger9
+transaction support stays deferred. Do not modify Compact or any other checkout.
 Run through ./bootstrap.sh; Nix owns the toolchain. Default cache is
 ~/.midnight-zkir-forge, overridable with --cache-dir or MIDNIGHT_ZKIR_FORGE_DIR.
 Cache artifacts, never test outcomes. Verify bytes on hits; preserve actual

@@ -85,7 +85,7 @@ def main():
                 (output/(phase+'-process.stderr')).write_text(result.stderr)
                 # Retrieve diagnostics even if a genuine test failed.
                 for filename in [phase+'.json', phase+'-environment.json', 'offline.stderr',
-                                 *['https-'+p+'.stderr' for p in ['ledger8-v2', 'zkir3', 'zkir31']]]:
+                                 *['https-'+p+'.stderr' for p in ['zkir3', 'zkir31']]]:
                     subprocess.run(['docker', 'cp', name+':/consumer/'+filename, str(output/filename)], capture_output=True)
                 result.check_returncode()
             finally:

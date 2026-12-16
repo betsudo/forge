@@ -1,5 +1,5 @@
 {
-  description = "Midnight ZKIR Forge: local ledger8 artifact cache";
+  description = "Midnight ZKIR Forge: pinned ZKIR3 artifact cache";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   # Current unstable no longer supports Intel macOS; keep that target on stable.
   inputs.nixpkgs-intel.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
@@ -55,11 +55,10 @@
           inherit version;
           src = pkgs.lib.fileset.toSource {
             root = ./.;
-            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./build.rs ./flake.lock ./src ./tests ./examples ./fixtures ./docs/http/openapi.json ./workers/zkir3 ./workers/zkir31 ./benchmarks/did/prove.rs ./scripts/forge-ci.py ];
+            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./build.rs ./flake.lock ./src ./tests ./examples ./fixtures ./docs/http/openapi.json ./workers/zkir3 ./workers/zkir31 ./scripts/forge-ci.py ];
           };
           cargoLock = {
             lockFile = ./Cargo.lock;
-            outputHashes."midnight-base-crypto-1.0.2" = "sha256-iNrhLPBGrWxeospwl8eW4TtYNlk+vY5Y564OTRjwBoM=";
           };
           nativeBuildInputs = [ pkgs.pkg-config pkgs.makeWrapper ];
           buildInputs = [ pkgs.openssl ];

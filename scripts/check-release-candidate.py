@@ -86,7 +86,7 @@ else:sys.exit(2)
     if any(entry['path']=='bin/zkir-forge' for entry in manifest['files']):
         assert primary.exists() and version == 'zkir-forge '+manifest['version']
     profiles = []
-    selectors=['ledger8-v2','zkir3']+(['zkir31'] if 'v31' in manifest['profiles'] else [])
+    selectors=['zkir3']+(['zkir31'] if 'v31' in manifest['profiles'] else [])
     for profile in selectors:
         result = json.loads(run(cli,'--cache-dir',temp/('cache-'+profile),'--params-dir',args.params_dir,'--profile',profile,'qualify'))
         profiles.append({'profile':profile,'qualification':result})

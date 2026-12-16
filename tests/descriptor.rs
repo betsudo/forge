@@ -9,7 +9,7 @@ use midnight_zkir_forge::{
 fn strict_lazy_descriptor_and_error_policy() {
     let temp = tempfile::tempdir().unwrap();
     let store = Store::open(temp.path()).unwrap();
-    let source = include_bytes!("../fixtures/assert.zkir");
+    let source = include_bytes!("../fixtures/assert-v3.zkir");
     let record = application::import_bytes_with_profile(&store, source, "proof", None).unwrap();
     let descriptor = ArtifactDescriptor::from_record(&record, source).unwrap();
     let value = serde_json::to_value(&descriptor).unwrap();
@@ -47,7 +47,7 @@ fn strict_lazy_descriptor_and_error_policy() {
 
 #[test]
 fn identity_premises_are_not_interchangeable() {
-    use midnight_zkir_forge::{backend, descriptor::KEYGEN_RECIPE};
+    use midnight_zkir_forge::{descriptor::KEYGEN_RECIPE, zkir3};
     let source = digest(b"isolated source control");
     let build = digest(b"isolated build control");
     let params = digest(b"isolated parameter control");
@@ -56,8 +56,8 @@ fn identity_premises_are_not_interchangeable() {
     };
     let baseline = recipe(
         &source,
-        backend::PROFILE,
-        backend::LEDGER_REV,
+        zkir3::PROFILE,
+        zkir3::REVISION,
         &build,
         4,
         &params,
@@ -66,8 +66,8 @@ fn identity_premises_are_not_interchangeable() {
     let cases = [
         recipe(
             &digest(b"different source"),
-            backend::PROFILE,
-            backend::LEDGER_REV,
+            zkir3::PROFILE,
+            zkir3::REVISION,
             &build,
             4,
             &params,
@@ -76,7 +76,7 @@ fn identity_premises_are_not_interchangeable() {
         recipe(
             &source,
             "isolated alternate profile",
-            backend::LEDGER_REV,
+            zkir3::REVISION,
             &build,
             4,
             &params,
@@ -84,7 +84,7 @@ fn identity_premises_are_not_interchangeable() {
         ),
         recipe(
             &source,
-            backend::PROFILE,
+            zkir3::PROFILE,
             "isolated alternate revision",
             &build,
             4,
@@ -93,8 +93,8 @@ fn identity_premises_are_not_interchangeable() {
         ),
         recipe(
             &source,
-            backend::PROFILE,
-            backend::LEDGER_REV,
+            zkir3::PROFILE,
+            zkir3::REVISION,
             &digest(b"different build"),
             4,
             &params,
@@ -102,8 +102,8 @@ fn identity_premises_are_not_interchangeable() {
         ),
         recipe(
             &source,
-            backend::PROFILE,
-            backend::LEDGER_REV,
+            zkir3::PROFILE,
+            zkir3::REVISION,
             &build,
             5,
             &params,
@@ -111,8 +111,8 @@ fn identity_premises_are_not_interchangeable() {
         ),
         recipe(
             &source,
-            backend::PROFILE,
-            backend::LEDGER_REV,
+            zkir3::PROFILE,
+            zkir3::REVISION,
             &build,
             4,
             &digest(b"different actual parameter bytes"),
@@ -120,8 +120,8 @@ fn identity_premises_are_not_interchangeable() {
         ),
         recipe(
             &source,
-            backend::PROFILE,
-            backend::LEDGER_REV,
+            zkir3::PROFILE,
+            zkir3::REVISION,
             &build,
             4,
             &params,
@@ -158,8 +158,8 @@ async fn materialized_descriptor_rejects_conflicting_premises() {
     use midnight_zkir_forge::engine::ProfileSelector;
     for (selector, source) in [
         (
-            ProfileSelector::Ledger8V2,
-            include_bytes!("../fixtures/assert.zkir").as_slice(),
+            ProfileSelector::Zkir31,
+            include_bytes!("../fixtures/assert-v31.zkir").as_slice(),
         ),
         (
             ProfileSelector::Zkir3,
@@ -192,9 +192,6 @@ async fn materialized_descriptor_rejects_conflicting_premises() {
             "output",
             "worker",
         ] {
-            if field == "worker" && selector == ProfileSelector::Ledger8V2 {
-                continue;
-            }
             let mut bad = original.clone();
             match field {
                 "serialization" => bad["serialization"]["binary_ir"] = "unqualified tag".into(),

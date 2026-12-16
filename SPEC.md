@@ -16,6 +16,19 @@ The [product roadmap](docs/planning/roadmap.md) governs delivery priorities.
 The engineering capabilities below include historical and proposed scope; CI
 acceleration is no longer a delivery goal.
 
+## Current owner amendment — 2026-12-14
+
+Only the existing pinned JSON3.0 (`zkir3`) and JSON3.1 (`zkir31`) worker graphs
+are supported. The coordinator has no Ledger8/ZKIR v2 backend. Unsupported input
+and stored reads fail before retired generation without deleting historical
+bytes. The scoped contract is `openspec/changes/public-v3-native-retirement/`.
+Worker source/dependency/serialization/parameter pins remain unchanged. Current
+source/crypto/platform qualification is recorded separately from old evidence;
+no new native binary release is inferred.
+
+The original service proposal and dated amendments below retain historical
+compatibility research. Their v2 baselines are superseded, not current support.
+
 ## 1. Requested capabilities
 
 | Requirement | Contract |
@@ -33,9 +46,9 @@ The first usable slice must accept one real circuit, generate its artifacts usin
 
 **Build a separate repository.** Depend on official Midnight crates and reuse their parser, circuit implementation, key generation and serialization. Do not copy cryptographic implementations into the service. Fork an upstream repository only for a demonstrated missing API or bug; document and keep that patch small.
 
-### Initial compatibility profile
+### Historical initial compatibility profile (retired)
 
-Use the latest stable official ledger8 release, verified on 2026-10-15 as **8.1.3**, as the first implementation target. This owner amendment supersedes the original 8.0.3 research baseline. Resolve and lock a consistent official graph and qualify it with real fixtures. The selected versions follow the official ledger-8.1.3 lockfile:
+The initial implementation used official ledger8 **8.1.3**, verified on 2026-10-15; this baseline is now retired. This owner amendment supersedes the original 8.0.3 research baseline. Resolve and lock a consistent official graph and qualify it with real fixtures. The selected versions follow the official ledger-8.1.3 lockfile:
 
 | Component | Initial version |
 | --- | --- |
@@ -53,11 +66,11 @@ A service that only needs key generation need not depend on the entire ledger cr
 
 The split `midnightntwrk/midnight-zkir` repository currently has default branch `zkir-v3`. At commit `33fda96d423496166a891043449ecde1c22f513c`, its crate is 3.1.0-rc.1 and declares transient-crypto 3.0.0, proofs ^0.8.1, circuits ^7.2.4 and zk-stdlib ^2.3.5. Its `main` branch also uses the newer family. These are not drop-in replacements for the initial pinned graph. See the [upstream crate manifest](https://github.com/midnightntwrk/midnight-zkir/blob/33fda96d423496166a891043449ecde1c22f513c/zkir/Cargo.toml) and [workspace dependency patches](https://github.com/midnightntwrk/midnight-zkir/blob/33fda96d423496166a891043449ecde1c22f513c/Cargo.toml).
 
-Do not infer ledger8 compatibility from the shared crate name, a successful parse, or a branch named backwards compatibility. Require end-to-end fixture evidence. A future v3 profile should use a separately built worker/dependency graph when versions conflict. No implicit fallback, migration or format conversion between profiles.
+Do not infer ledger8 compatibility from the shared crate name, a successful parse, or a branch named backwards compatibility. Require end-to-end fixture evidence. Current v3 profiles use separately built worker/dependency graphs. No implicit fallback, migration or format conversion between profiles.
 
 ### Reuse official interfaces
 
-The pinned 2.1.1/2.1.1 sources expose `IrSource::load`, the `Zkir` trait with `keygen`/`keygen_vk`, tagged serialization, `ParamsProverProvider`, `Resolver` and `ProvingProvider`. Verify signatures when implementing; these names do not guarantee the same API across releases.
+The historical 2.1.1/2.1.1 sources exposed `IrSource::load`, the `Zkir` trait with `keygen`/`keygen_vk`, tagged serialization, `ParamsProverProvider`, `Resolver` and `ProvingProvider`. Verify signatures when implementing; these names do not guarantee the same API across releases.
 
 - Backend: use official ZKIR parsing, key generation and serialization.
 - Parameters: adapt the official `ParamsProverProvider`; retain upstream parameter verification and record exact parameter identity.
@@ -128,14 +141,14 @@ Example manifest, with digest placeholders for illustration:
 {
   "schema": "midnight-zkir-forge.bundle/v1",
   "circuits": [
-    {"name": "increment", "format": "midnight-zkir-v2-json",
+    {"name": "increment", "format": "midnight-zkir-v3-json",
      "path": "zkir/increment.zkir", "sha256": "<exact-input-digest>"},
-    {"name": "read", "format": "midnight-zkir-v2-json",
+    {"name": "read", "format": "midnight-zkir-v3-json",
      "path": "zkir/read.zkir", "sha256": "<exact-input-digest>"}
   ],
   "metadata": {
     "name": "example-counter",
-    "tags": ["counter", "ledger8"],
+    "tags": ["counter", "zkir31"],
     "producer": {"tool": "compactc", "version": "<observed-or-declared-version>"},
     "contract": {"path": "sources/contract.compact", "sha256": "<source-digest>"},
     "sourceRevision": "<optional-commit>"
@@ -194,10 +207,10 @@ flowchart LR
   APP --> META[SQLite metadata / jobs / leases]
   APP --> STORE[Filesystem content-addressed blobs]
   APP --> QUEUE[Bounded worker scheduler]
-  QUEUE --> LEGACY[Ledger8 worker: official pinned crates]
-  QUEUE -. future profile .-> V3[Separate v3 worker]
-  LEGACY --> PP[Official parameter provider]
-  V3 --> PP
+  QUEUE --> V3[JSON3.0 pinned worker]
+  QUEUE --> V31[JSON3.1 pinned worker]
+  V3 --> PP[Verified official parameters]
+  V31 --> PP
   STORE --> EXPORT[Immutable HTTP objects / local exports]
 ```
 
@@ -231,7 +244,7 @@ Worker count is configurable and measured, not a hard-coded assumption that more
 Illustrative commands define desired behavior; names can be refined during implementation:
 
 ```sh
-midnight-zkir-forge import ./bundle --profile ledger8-8.0.3 --mode lazy
+midnight-zkir-forge import ./bundle --profile zkir31 --mode lazy
 midnight-zkir-forge ensure <bundle-id> --circuit increment --wait
 midnight-zkir-forge ensure <bundle-id> --all --wait
 midnight-zkir-forge inspect <bundle-id> --json
@@ -337,7 +350,7 @@ Use fast unit/fixture tests for routine development and a small real official-ba
 
 Required acceptance scenarios:
 
-1. One actual ledger8 circuit imports and yields readable `.bzkir`, `.prover` and `.verifier` files through official APIs.
+1. One actual circuit for each supported pinned worker imports and yields readable `.bzkir`, `.prover` and `.verifier` files through official APIs.
 2. A known valid fixture creates and verifies an actual proof using the generated artifacts under the pinned stack. A changed statement/invalid proof fails. No mock verification qualifies this test.
 3. Cold generation and a warm identical ensure produce the same pinned artifact references; generation call count is zero on the verified hit. Report cold/warm wall time and clearly scoped peak memory.
 4. Eager mode materializes all declared circuits; lazy mode materializes only selected circuits.
@@ -362,7 +375,7 @@ A cache hit is not evidence that a test passed. Consumer tests continue running 
 
 ### Slice 0 — Compatibility and identity spike
 
-Resolve the exact ledger8 graph; demonstrate official parse/keygen/serialization plus a real proof fixture. Record the backend profile and whether regeneration is byte-identical. Verify names/IR input format and parameter provenance. Produce one short ADR covering separate repository, version isolation, identity and verifier regeneration.
+Historical first-delivery plan (superseded): resolve the then-pinned graph and demonstrate official parse/keygen/serialization plus a real proof fixture. Record the backend profile and whether regeneration is byte-identical. Verify names/IR input format and parameter provenance. Produce one short ADR covering separate repository, version isolation, identity and verifier regeneration.
 
 ### Slice 1 — Useful local cache
 

@@ -1,7 +1,7 @@
-use midnight_zkir_forge::{backend, domain::*};
+use midnight_zkir_forge::{domain::*, engine};
 #[test]
 fn rejects_ambiguous_json_and_unsafe_names() {
-    assert!(backend::parse(br#"{"version":{"major":2,"major":2,"minor":0}}"#).is_err());
+    assert!(engine::parse(br#"{"version":{"major":3,"major":3,"minor":0}}"#, None).is_err());
     for name in ["../escape", "/tmp/key", "a/b", ".", "", "a\\b"] {
         assert!(validate_name(name).is_err(), "{name}");
     }

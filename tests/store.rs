@@ -5,7 +5,7 @@ fn exact_import_and_tamper_refusal() {
     let root = temp.path().join("cache");
     let store = Store::open(&root).unwrap();
     let input = temp.path().join("assert.zkir");
-    std::fs::write(&input, include_bytes!("../fixtures/assert.zkir")).unwrap();
+    std::fs::write(&input, include_bytes!("../fixtures/assert-v3.zkir")).unwrap();
     let first = application::import(&store, &input, None).unwrap();
     let second = application::import(&store, &input, None).unwrap();
     assert_eq!(first.bundle_id, second.bundle_id);
@@ -20,11 +20,11 @@ fn exact_import_and_tamper_refusal() {
 fn transaction_crash_rollback_and_eviction_keeps_shared_blob() {
     let temp = tempfile::tempdir().unwrap();
     let store = Store::open(temp.path()).unwrap();
-    let source_bytes = include_bytes!("../fixtures/assert.zkir");
+    let source_bytes = include_bytes!("../fixtures/assert-v3.zkir");
     let source_hash = store.put(source_bytes).unwrap();
     let output_hash = store.put(b"fixture-output").unwrap();
     let make = |name: &str| Record {
-        format: None,
+        format: Some(midnight_zkir_forge::zkir3::FORMAT.into()),
         worker: None,
         schema: 1,
         bundle_id: BundleId(digest(name.as_bytes())),
@@ -82,7 +82,7 @@ fn retiring_last_recipe_reference_invalidates_index() {
     let temp = tempfile::tempdir().unwrap();
     let store = Store::open(temp.path()).unwrap();
     let input = temp.path().join("assert.zkir");
-    std::fs::write(&input, include_bytes!("../fixtures/assert.zkir")).unwrap();
+    std::fs::write(&input, include_bytes!("../fixtures/assert-v3.zkir")).unwrap();
     let mut record = application::import(&store, &input, None).unwrap();
     let old = digest(b"old");
     record.derivation_id = Some(DerivationId(old.clone()));
@@ -102,7 +102,7 @@ fn retiring_last_recipe_reference_invalidates_index() {
 fn oversized_objects_fail_before_unbounded_read_and_retry_after_owner_repair() {
     let temp = tempfile::tempdir().unwrap();
     let store = Store::open(temp.path()).unwrap();
-    let bytes = include_bytes!("../fixtures/assert.zkir");
+    let bytes = include_bytes!("../fixtures/assert-v3.zkir");
     let hash = store.put(bytes).unwrap();
     let artifact = Artifact {
         kind: ArtifactKind::Source,

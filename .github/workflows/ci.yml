@@ -11,7 +11,7 @@ on:
         default: false
 permissions:
   contents: read
-# Three isolated proof-stack graphs must fit the hosted runner disk.
+# Two isolated worker graphs plus the coordinator must fit the hosted runner disk.
 env:
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_PROFILE_TEST_DEBUG: "0"
@@ -68,20 +68,24 @@ jobs:
             ~/.cargo/git
           key: forge-lean-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'workers/zkir3/Cargo.lock', 'workers/zkir31/Cargo.lock', 'flake.lock') }}
           restore-keys: forge-lean-v1-${{ runner.os }}-${{ runner.arch }}-
-      - name: Build both locked backends
+      - name: Build the coordinator and both locked workers
         run: |
           ./bootstrap.sh -- cargo build --locked --manifest-path workers/zkir3/Cargo.toml --target-dir target
+          ./bootstrap.sh -- cargo build --locked --manifest-path workers/zkir31/Cargo.toml --target-dir target/zkir31
           ./bootstrap.sh -- cargo build --locked
           ./bootstrap.sh -- cargo build --locked --example qualify-http-fixture
-      - name: Fetch verified parameters and execute proof and HTTP e2e controls
+      - name: Fetch verified parameters and execute both-profile crypto controls
         run: |
           export MIDNIGHT_ZKIR_FORGE_ZKIR3_WORKER="$PWD/target/debug/midnight-zkir-forge-zkir3-worker"
-          ./bootstrap.sh -- target/debug/zkir-forge --fetch-params qualify
-          ./bootstrap.sh -- target/debug/zkir-forge --profile zkir3 --fetch-params qualify
-          ./bootstrap.sh -- cargo test --locked --test real_backend -- --ignored --test-threads=1
+          export MIDNIGHT_ZKIR_FORGE_ZKIR31_WORKER="$PWD/target/zkir31/debug/midnight-zkir-forge-zkir31-worker"
+          ./bootstrap.sh -- target/debug/zkir-forge --profile zkir31 --fetch-params qualify
           ./bootstrap.sh -- cargo test --locked --test zkir3 -- --ignored --test-threads=1
-          ./bootstrap.sh -- python3 scripts/check-http.py --binary target/debug/zkir-forge --real
-          ./bootstrap.sh -- python3 scripts/check-snapshot.py --binary target/debug/zkir-forge --real
+          ./bootstrap.sh -- cargo test --locked --test zkir31 -- --ignored --test-threads=1
+          ./bootstrap.sh -- cargo test --locked --test descriptor -- --ignored --test-threads=1
+          ./bootstrap.sh -- python3 scripts/check-http.py --binary target/debug/zkir-forge --real --include-zkir31
+          ./bootstrap.sh -- python3 scripts/check-snapshot.py --binary target/debug/zkir-forge --real --include-zkir31
+          ./bootstrap.sh -- python3 scripts/check-recovery.py --binary target/debug/zkir-forge --real --include-zkir31
+          ./bootstrap.sh -- python3 scripts/check-compatibility.py --binary target/debug/zkir-forge
 
   quality-gate:
     name: Forge quality gate

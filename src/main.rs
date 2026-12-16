@@ -1,8 +1,7 @@
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use midnight_zkir_forge::{
-    application, backend, domain::ArtifactKind, engine::ProfileSelector, http, snapshot,
-    store::Store,
+    application, domain::ArtifactKind, engine::ProfileSelector, http, snapshot, store::Store,
 };
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -12,7 +11,7 @@ use std::path::PathBuf;
     name = "zkir-forge",
     bin_name = "zkir-forge",
     version,
-    about = "Verified local Midnight ledger8 circuit artifact cache"
+    about = "Verified local Midnight ZKIR3 artifact cache"
 )]
 struct Cli {
     #[arg(long, global = true, env = "MIDNIGHT_ZKIR_FORGE_DIR")]
@@ -173,7 +172,7 @@ async fn run(cli: Cli) -> Result<Value> {
             return Ok(value);
         }
         return Ok(
-            json!({"schema":1,"formats":["midnight-zkir-v2-json","midnight-zkir-v3-json","midnight-zkir-v3.1-json"],"selectors":["ledger8-v2","zkir3","zkir31"],"profile":backend::PROFILE,"ledger_revision":backend::LEDGER_REV,"build_fingerprint":application::build_fingerprint()}),
+            json!({"schema":1,"formats":["midnight-zkir-v3-json","midnight-zkir-v3.1-json"],"selectors":["zkir3","zkir31"],"build_fingerprint":application::build_fingerprint()}),
         );
     }
     if matches!(cli.command, Command::Qualify) {

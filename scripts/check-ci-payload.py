@@ -42,13 +42,13 @@ class Payload(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='forge-ci-payload-test-')
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        cli(BINARY, '--cache-dir', self.root/'source', 'import', ROOT/'fixtures/assert.zkir')
+        cli(BINARY, '--cache-dir', self.root/'source', 'import', ROOT/'fixtures/assert-v3.zkir')
         self.snapshot = self.root/'snapshot'
         self.partition = 'a'*64
         value = cli(BINARY, '--cache-dir', self.root/'source', 'snapshot', '--output',
                     self.snapshot, '--partition', self.partition)
         self.common = [sys.executable, ROOT/'scripts/ci-payload.py']
-        self.flags = ['--binary', BINARY, '--profile', 'ledger8-v2', '--snapshot-id',
+        self.flags = ['--binary', BINARY, '--profile', 'zkir3', '--snapshot-id',
                       value['snapshot_id'], '--partition', self.partition,
                       '--max-compressed-bytes', 1048576, '--max-expanded-bytes', 1048576]
         self.payload = self.root/'payload.tgz'
@@ -80,7 +80,7 @@ class Payload(unittest.TestCase):
         self.clean()
 
     def test_only_one_verification_copy_and_streamed_mutation_refusal(self):
-        args = SimpleNamespace(command='pack', binary=BINARY, profile='ledger8-v2',
+        args = SimpleNamespace(command='pack', binary=BINARY, profile='zkir3',
             snapshot_id=self.flags[self.flags.index('--snapshot-id')+1], partition=self.partition,
             max_compressed_bytes=1048576, max_expanded_bytes=1048576,
             output=self.payload, snapshot=self.snapshot)
@@ -125,7 +125,7 @@ class Payload(unittest.TestCase):
         self.clean()
 
     def test_bounded_verifier_and_os_diagnostics(self):
-        args = SimpleNamespace(binary=BINARY, profile='ledger8-v2', snapshot_id='a'*64,
+        args = SimpleNamespace(binary=BINARY, profile='zkir3', snapshot_id='a'*64,
                                partition=self.partition, max_expanded_bytes=1048576)
         failed = subprocess.CompletedProcess([], 23, '', 'x'*4096+' diagnostic-tail')
         with patch.object(module.subprocess, 'run', return_value=failed), \
