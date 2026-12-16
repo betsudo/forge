@@ -291,6 +291,22 @@ fn entries(root: &Path, id: &str, limits: Limits) -> Result<BTreeMap<String, Ent
         actual == result.keys().cloned().collect(),
         "provider tree does not match manifest"
     );
+    for path in result.keys().filter(|p| p.ends_with(".zkir")) {
+        let raw = bytes(root, path, 16 * 1024 * 1024)?;
+        let entry = &result[path];
+        ensure!(
+            raw.len() as u64 == entry.size && crate::domain::digest(&raw) == entry.hash,
+            crate::error::Kind::IntegrityError
+        );
+        crate::domain::validate_json(&raw)?;
+        let source: Value = serde_json::from_slice(&raw)?;
+        crate::require!(
+            source["version"]["major"] == 3
+                && matches!(source["version"]["minor"].as_u64(), Some(0 | 1)),
+            crate::error::Kind::UnsupportedZkirVersion,
+            "only JSON3.0 and JSON3.1 provider sources are supported"
+        );
+    }
     Ok(result)
 }
 fn verified_copy<W: Write>(root: &Path, path: &str, entry: &Entry, output: &mut W) -> Result<()> {

@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "issue": 94,
+  "status": "accepted-public-source-local-mac-qualification",
+  "contract": "openspec/changes/public-v3-native-retirement/",
+  "public_base": "158e4480f3d86906838fe0b78f48812740e7d98d",
+  "qualified_copy_source": "4751dd4b89909a49ca062ceae9162fab2b90eba3",
+  "historical_component_source": "c0b090a32ff1c076e6ee00c5c62e9d8189dff581",
+  "historical_linux_arm64_runtime_source": "f57c6c4db40443aefb550fd8d58016b791eb0245",
+  "supported_json": [
+    "3.0",
+    "3.1"
+  ],
+  "copied_files": 34,
+  "obsolete_executable_deletions": 4,
+  "worker_graphs_and_pins": "unchanged byte-for-byte",
+  "root_lock_packages_removed": 245,
+  "root_lock_packages_added": 0,
+  "actual_new_native_proofs": 10,
+  "admitted_crypto": {
+    "generation_dispatch_reservations_max": 38,
+    "proof_actions_max": 10,
+    "suite_count": 8,
+    "actual_results": "passed: prior successful 3.0 suite plus corrected 3.1 and six previously unrun suites; spent failed fixture reservation retained",
+    "actual_generation_dispatch_reservations": 33,
+    "actual_proof_actions": 10,
+    "original_start": 1797396500.6386151,
+    "original_deadline": 1797397400.6386151,
+    "reset_or_refund": false
+  },
+  "new_native_linux_binary_release": false,
+  "production_changes": 0,
+  "parameter_fetches": 0,
+  "qualification_history": "Initial import and eight qualified-source corrections were followed by a paired-CLI test-fixture correction. Earlier failed checkpoints remain retained; old c0b/f57 receipts are historical components, not substitutes for this fresh macOS campaign.",
+  "native_stored_v2": "refused without deleting historical bytes",
+  "metadata_schema_v2": "unrelated and supported",
+  "customer_action_and_governance": "preserved",
+  "scope_limits": [
+    "Controlled macOS ARM64 source qualification binds transparent meter executable hashes separately from the unchanged real worker binaries.",
+    "Required GitHub Linux source builds/tests/Clippy passed; portable Linux installer/runtime qualification and binary release remain separate.",
+    "No production/Cloudflare/account/credential/shared-data mutation.",
+    "No dependency/profile upgrade or arbitrary new generation recipe.",
+    "Generation dispatch reservations are not a measured count of completed keygens.",
+    "Accepted source/runtime identities above differ from the containing documentation commit."
+  ],
+  "qualified_source": "6b77f9a9e7ec0293e78a364078f5a03e43cb8b4c",
+  "runtime_component": "f703d503bf98fb21e8118d5afcabeb8c725aeded",
+  "accepted_main_integration": "e7667ac57c6a40dac89b1a7ce7a8281dd1ea69de",
+  "source_pull_request": "https://github.com/betsudo/forge/pull/95",
+  "delivery": "https://github.com/betsudo/forge/issues/94#issuecomment-7760051989",
+  "current_exact_copies_of_initial_34": 26,
+  "reviewed_correction_files_within_initial_34": 8,
+  "actual_new_generation_dispatch_reservations": 33,
+  "functional": {
+    "fresh_native_builds": 3,
+    "rust_nonignored_tests": 47,
+    "hosted_client_action_python_tests": 80,
+    "functional_commands": 33,
+    "functional_crypto_dispatches": 0,
+    "valid_proof_controls": 10,
+    "wrong_statement_rejections": 10,
+    "corrupt_proof_rejections": 10,
+    "corrupt_verification_note": "Deserialize-or-verify refusal; not ten additional verifier invocations"
+  },
+  "source_checks": {
+    "required_quality": "https://github.com/betsudo/forge/actions/runs/49723400571",
+    "required_quality_check_id": 153173665710,
+    "required_integrity": "https://github.com/betsudo/forge/actions/runs/49723902800",
+    "required_integrity_check_id": 153173773738,
+    "required_app_id": 15368,
+    "strict_rules_id": 29440335,
+    "bypass_actors": [],
+    "actual_main_GPG_valid": true,
+    "main_tree_equals_qualified_source": true
+  },
+  "failures_retained": [
+    {
+      "kind": "operator-preflight-relative-git-path",
+      "crypto_dispatches": 0,
+      "receipt_sha256": "fe884156006451356d9e1ee81321b85b62262bb0f62d396992951c599a133b23"
+    },
+    {
+      "kind": "initial-relocation-fixture-missing-primary-command",
+      "generation_reservations_at_stop": 6,
+      "proof_reservations_at_stop": 3,
+      "receipt_sha256": "b6f3f29fcffa5f687cddef917c7a2f2fc8944d1417802bbd9f5c6547ffcb49db"
+    },
+    {
+      "kind": "optional-portable-linux-run-cancelled-before-candidate-build",
+      "url": "https://github.com/betsudo/forge/actions/runs/49723400518",
+      "candidate_build": "skipped",
+      "parameter_fetch_and_proofs": "skipped",
+      "evidence_upload_cleanup": "failed because no qualification files existed; not a successful qualifier",
+      "qualification_claim": false
+    }
+  ],
+  "saved_evidence_sha256": {
+    "root_source_acceptance": "69128eb2c1cb8c09ba7ebdaf510ff7aa17f33b49ae4845ba2799cae7020c3cfe",
+    "independent_source": "7c7cbb8a26954f6bb572d36070dfa60a049f55f73807b8f2a7fe36021eeb506b",
+    "independent_saved_runtime": "8e5cd52e7e6ff5670a268ded23d3ebd213ba928fa6280e6e8c91cec7dce45315",
+    "actual_qualification": "2bab812e5e3da78c51862bf1519051b1b86056d7bcbf7e71da4bf0135513aa99",
+    "owned_cleanup": "d99c0680752b82ad42d5caea1be9bf46b79543c6c2ef2ccd9b97448d89060fc4"
+  },
+  "owned_resources": {
+    "rebuildable_targets_removed": 4,
+    "raw_receipts_and_signed_source_retained": true,
+    "source_worktree": "deferred only until this documentation closeout, then remove after preservation and inactivity checks",
+    "shared_or_active_resources": "preserved"
+  }
+}

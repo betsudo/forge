@@ -19,7 +19,7 @@ fn primary_and_legacy_share_help_version_profile_and_store() {
         let out = Command::new(name)
             .arg("--cache-dir")
             .arg(cache.path())
-            .args(["import", "fixtures/assert.zkir"])
+            .args(["import", "fixtures/assert-v3.zkir"])
             .output()
             .unwrap();
         assert!(

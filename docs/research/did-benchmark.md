@@ -1,4 +1,10 @@
-# DID v0.7.0 local key-cache benchmark
+# Historical DID v0.7.0 local key-cache benchmark
+
+**Retired-format evidence:** this pre-retirement Ledger8/ZKIR v2 experiment is
+not current support or a v3 qualification. Its obsolete executable benchmark
+and proof example are removed from the current tree. Historical source remains
+at public commit158e4480: [benchmark script](https://github.com/betsudo/forge/blob/158e4480f3d86906838fe0b78f48812740e7d98d/scripts/bench-did.py) and [proof example](https://github.com/betsudo/forge/blob/158e4480f3d86906838fe0b78f48812740e7d98d/benchmarks/did/prove.rs). Do not run these old commands as the current native path.
+
 
 This qualification uses the exact upstream tag `v0.7.0`, commit
 `4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550`. Its package manifests still report

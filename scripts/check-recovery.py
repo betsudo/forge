@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Private-store real-process failure recovery; --real requires verified k4 parameters."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -21,8 +23,8 @@ args = parser.parse_args()
 binary = args.binary.resolve()
 
 
-def invoke(command, success=True, cwd=None):
-    result = subprocess.run(list(map(str, command)), capture_output=True, text=True, timeout=120, cwd=cwd)
+def invoke(command, success=True, cwd=None, env=None):
+    result = subprocess.run(list(map(str, command)), capture_output=True, text=True, timeout=120, cwd=cwd, env=env)
     assert (result.returncode == 0) == success, (result.returncode, result.stdout, result.stderr)
     value = json.loads(result.stdout)
     if not success: value['_stderr'] = result.stderr
@@ -45,7 +47,7 @@ def accounting_fault(store, enabled, table="requests"):
 with tempfile.TemporaryDirectory(prefix='forge-recovery-') as directory:
     temp = Path(directory).resolve()
     store = temp / 'fast'
-    registered = cli(store, 'import', ROOT / 'fixtures/assert.zkir')
+    registered = cli(store, 'import', ROOT / 'fixtures/assert-v3.zkir')
     bundle = registered['bundle_id']
     accounting_fault(store, True)
     error = cli(store, 'ensure', '0' * 64, success=False)['_stderr']
@@ -58,9 +60,56 @@ with tempfile.TemporaryDirectory(prefix='forge-recovery-') as directory:
     assert 'bundle not registered' in error and 'injected accounting failure' not in error
     assert cli(store, 'stats')['totals']['errors'] == 1
 
+    # Protocol fixture ONLY: count proof dispatch without doing cryptography.
+    # Independently repin every identity so malformed metadata is not the reason
+    # for refusal; the real qualifier must compare its actual fixture/plan.
+    def identity(domain,value):
+        return hashlib.sha256(domain.encode()+b'\0'+json.dumps(value,separators=(',',':')).encode()).hexdigest()
+    for selector,fixture in [('zkir3','assert-v3.zkir'),('zkir31','assert-v31.zkir')]:
+        profile=cli(temp/('profile-'+selector),'--profile',selector,'profile')
+        variable='MIDNIGHT_ZKIR_FORGE_ZKIR3_WORKER' if selector=='zkir3' else 'MIDNIGHT_ZKIR_FORGE_ZKIR31_WORKER'
+        exported=temp/('mock-export-'+selector);(exported/'zkir').mkdir(parents=True)
+        raw=(ROOT/'fixtures'/fixture).read_bytes();(exported/'zkir/proof.zkir').write_bytes(raw)
+        marker=temp/('proof-dispatched-'+selector);mock=temp/('mock-worker-'+selector)
+        response={key:value for key,value in profile.items() if key!='worker'}
+        response.update(k=4,parameter_sha256='a'*64,valid_proof_verified=True,
+                        invalid_statement_rejected=True,corrupt_proof_rejected=True,used_exported_artifacts=True)
+        mock.write_text('#!'+sys.executable+'\nimport sys,json,pathlib\n'
+            +'if "qualify-export" in sys.argv:pathlib.Path('+repr(str(marker))+').write_text("mock only")\n'
+            +'sys.stdin.buffer.read()\nprint('+repr(json.dumps(response))+')\n')
+        mock.chmod(0o700)
+        worker={key:profile['worker'][key] for key in ('profile','source_revision','build_fingerprint','executable_sha256')}
+        worker['executable_sha256']=hashlib.sha256(mock.read_bytes()).hexdigest()
+        record={'schema':1,'name':'proof','format':profile['format'],'source':{'kind':'source','digest':hashlib.sha256(raw).hexdigest(),'size':len(raw)},
+            'worker':worker,'k':4,'parameter_digest':'a'*64,'profile':profile['profile'],
+            'ledger_revision':profile.get('ledger_revision',profile['source_revision']),
+            'build_fingerprint':'b'*64,'generation_ms':None,
+            'artifacts':[{'kind':kind,'digest':hashlib.sha256(kind.encode()).hexdigest(),'size':1} for kind in ('binary_ir','prover','verifier')]}
+        def repin(value):
+            value['bundle_id']=identity('midnight-zkir-forge/bundle/v1',[value['name'],value['format'],value['source']['digest']])
+            recipe=identity('midnight-zkir-forge/derive/v1',[value['source']['digest'],value['profile'],value['ledger_revision'],value['build_fingerprint'],value['k'],value['parameter_digest'],'library-keygen/default-options/no-rng'])
+            value['derivation_id']=identity('midnight-zkir-forge/derive-worker/v1',[recipe,value['worker']])
+            value['artifact_set_id']=identity('midnight-zkir-forge/artifacts/v1',value['artifacts'])
+            return value
+        environment=dict(os.environ);environment[variable]=str(mock)
+        for mutation in ('source','parameters','k','worker','export-source'):
+            changed=json.loads(json.dumps(record))
+            if mutation=='source':changed['source']['digest']='c'*64
+            elif mutation=='parameters':changed['parameter_digest']='c'*64
+            elif mutation=='k':changed['k']=5
+            elif mutation=='worker':changed['worker']['build_fingerprint']='c'*64
+            else:(exported/'zkir/proof.zkir').write_bytes(raw+b'\n')
+            (exported/'manifest.json').write_text(json.dumps(repin(changed)))
+            failure=invoke([binary,'qualify-export',exported],success=False,env=environment)
+            assert failure['error']['code']=='integrity_error' and not marker.exists(),(selector,mutation,failure)
+            (exported/'zkir/proof.zkir').write_bytes(raw)
+        (exported/'manifest.json').write_text(json.dumps(repin(record)))
+        assert invoke([binary,'qualify-export',exported],env=environment)['used_exported_artifacts']
+        assert marker.read_text()=='mock only';marker.unlink()
+
     profiles = []
     if args.real:
-        selected=[('ledger8-v2','assert.zkir'),('zkir3','assert-v3.zkir')]
+        selected=[('zkir3','assert-v3.zkir')]
         if args.include_zkir31:selected.append(('zkir31','assert-v31.zkir'))
         for selector, fixture in selected:
             store = temp / selector
@@ -143,7 +192,7 @@ with tempfile.TemporaryDirectory(prefix='forge-recovery-') as directory:
             shutil.rmtree(export)
             rebuilt = cli(store, *ensure)
             assert rebuilt['cache']['hit'] and rebuilt['artifact_set_id'] == identity
-            if selector == 'ledger8-v2':
+            if selector == 'zkir3':
                 proof = invoke([binary, '--params-dir', args.params_dir, 'qualify-export', export])
             else:
                 variable='MIDNIGHT_ZKIR_FORGE_ZKIR31_WORKER' if selector=='zkir31' else 'MIDNIGHT_ZKIR_FORGE_ZKIR3_WORKER'

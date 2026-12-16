@@ -55,7 +55,7 @@ The installed wrapper supplies its matching Forge binary automatically.
 ```sh
 midnight-zkir-forge-ci key --workspace "$PWD" \
   --params-dir "$MIDNIGHT_PP" --parameter bls_midnight_2p4 \
-  --input fixtures/assert.zkir --profile ledger8-v2 \
+  --input fixtures/assert-v31.zkir --profile zkir31 \
   --workload 'assert fixture; proof controls enabled' \
   --generation local-1 --output /tmp/forge-key.json
 
@@ -70,7 +70,7 @@ midnight-zkir-forge-ci baseline --key /tmp/forge-key.json \
 # Run the ordinary test suite with its already-qualified Forge adapter here.
 # Example cache request only (this command does not itself test proofs):
 zkir-forge --cache-dir /tmp/new-forge-job --params-dir "$MIDNIGHT_PP" \
-  prepare fixtures/assert.zkir --name proof
+  prepare fixtures/assert-v31.zkir --name proof
 
 midnight-zkir-forge-ci report --key /tmp/forge-key.json \
   --cache-dir /tmp/new-forge-job --baseline /tmp/forge-baseline.json
@@ -139,7 +139,7 @@ allowlist and separate future consumer qualification requirements.
 ## Local evidence
 
 `./bootstrap.sh --check` includes the fast snapshot/helper e2e suite. To prove
-restored v2 and v3 keys, with verified local k4 parameters available:
+restored JSON3.0 and JSON3.1 keys, with verified local k4 parameters available:
 
 ```sh
 ./bootstrap.sh -- cargo build --locked --example qualify-http-fixture

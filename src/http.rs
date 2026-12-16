@@ -1,6 +1,6 @@
 //! Initial single-owner HTTP adapter. Durable jobs and hosted namespaces are future scope.
 use crate::{
-    application, backend,
+    application,
     domain::{Artifact, ArtifactKind, Record, validate_id, validate_name},
     engine::ProfileSelector,
     store::{Metric, Store},
@@ -303,7 +303,6 @@ fn selected(
 ) -> std::result::Result<Option<ProfileSelector>, ApiError> {
     let requested = match raw {
         None => None,
-        Some("ledger8-v2") => Some(ProfileSelector::Ledger8V2),
         Some("zkir3") => Some(ProfileSelector::Zkir3),
         Some("zkir31") => Some(ProfileSelector::Zkir31),
         _ => return Err(bad("unknown_profile")),
@@ -375,7 +374,7 @@ fn record_json(record: &Record, ready: bool, store: &Store) -> anyhow::Result<Va
     let descriptor =
         crate::descriptor::ArtifactDescriptor::from_record(record, &store.read(&record.source)?)?;
     Ok(
-        json!({"schema":1,"descriptor":descriptor,"bundle_id":record.bundle_id,"name":record.name,"ready":ready,"format":record.format.as_deref().unwrap_or("midnight-zkir-v2-json"),"profile":record.profile,"derivation_id":record.derivation_id,"artifact_set_id":record.artifact_set_id,"source":artifact_json(&record.source),"artifacts":if ready {record.artifacts.iter().map(artifact_json).collect::<Vec<_>>()} else {vec![]}}),
+        json!({"schema":1,"descriptor":descriptor,"bundle_id":record.bundle_id,"name":record.name,"ready":ready,"format":record.format.as_deref().context(crate::error::Kind::UnsupportedZkirVersion)?,"profile":record.profile,"derivation_id":record.derivation_id,"artifact_set_id":record.artifact_set_id,"source":artifact_json(&record.source),"artifacts":if ready {record.artifacts.iter().map(artifact_json).collect::<Vec<_>>()} else {vec![]}}),
     )
 }
 async fn bundle(
@@ -438,7 +437,7 @@ async fn materialize(
 }
 async fn profiles(State(state): State<Shared>) -> std::result::Result<Json<Value>, ApiError> {
     state.work(|_,_| {
-      let mut profiles = vec![json!({"selector":"ledger8-v2","profile":backend::PROFILE,"source_revision":backend::LEDGER_REV,"format":"midnight-zkir-v2-json"})];
+      let mut profiles = vec![];
       for (selector,spec) in [("zkir3",&zkir3::SPEC),("zkir31",&crate::zkir31::SPEC)] {
         spec.call("profile",&[],None,false,None,None)?;
         profiles.push(json!({"selector":selector,"profile":spec.profile,"source_revision":spec.revision,"ledger_revision":spec.ledger_revision,"format":spec.format,"json_versions":[format!("3.{}",spec.json_minor)]}));
@@ -699,7 +698,19 @@ async fn download(
             while let Some(row) = rows.next()? {
                 let r: Record = serde_json::from_str(&row.get::<_, String>(0)?)
                     .context(crate::error::Kind::IntegrityError)?;
+                if !matches!(
+                    r.format.as_deref(),
+                    Some(zkir3::FORMAT) | Some(crate::zkir31::FORMAT)
+                ) {
+                    continue;
+                }
                 let ready: bool = row.get(1)?;
+                if r.source.digest != requested
+                    && !(ready && r.artifacts.iter().any(|a| a.digest == requested))
+                {
+                    continue;
+                }
+                store.validated_source(&r)?;
                 if r.source.digest == requested {
                     found = Some((r.bundle_id.0, r.source));
                     break;

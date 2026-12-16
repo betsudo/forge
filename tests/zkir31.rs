@@ -55,6 +55,7 @@ fn exact_profile_concurrency_and_descriptor() {
     {
         let release = temp.path().join("version/bin");
         std::fs::create_dir_all(&release).unwrap();
+        std::fs::copy(env!("CARGO_BIN_EXE_zkir-forge"), release.join("zkir-forge")).unwrap();
         std::fs::copy(
             env!("CARGO_BIN_EXE_midnight-zkir-forge"),
             release.join("midnight-zkir-forge"),

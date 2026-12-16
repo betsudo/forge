@@ -9,7 +9,7 @@ def cli(root,*args,ok=True):
  return json.loads(r.stdout),(time.monotonic()-start)*1000
 with tempfile.TemporaryDirectory(prefix='forge-compatibility-') as d:
  temp=pathlib.Path(d).resolve();results=[]
- for profile,fixture in [('ledger8-v2','assert.zkir'),('zkir3','assert-v3.zkir')]:
+ for profile,fixture in [('zkir3','assert-v3.zkir'),('zkir31','assert-v31.zkir')]:
   store=temp/profile;source=ROOT/'fixtures'/fixture;args=['--profile',profile,'--params-dir',a.params_dir,'prepare',source,'--name','proof']
   cold,cold_ms=cli(store,*args);before,_=cli(store,'stats');warm,warm_ms=cli(store,*args);after,_=cli(store,'stats');descriptor=warm['descriptor']
   assert cold['artifact_set_id']==warm['artifact_set_id'] and warm['cache']['hit']

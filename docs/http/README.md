@@ -40,11 +40,11 @@ Ledger9 transaction/network support remains deferred.
 
 ```sh
 curl --fail-with-body -H 'Content-Type: application/json' \
-  --data-binary @fixtures/assert.zkir \
-  'http://127.0.0.1:8787/v1/bundles?name=assert&profile=ledger8-v2'
+  --data-binary @fixtures/assert-v31.zkir \
+  'http://127.0.0.1:8787/v1/bundles?name=assert&profile=zkir31'
 # Read bundle_id from that JSON, then:
 curl --fail-with-body -X POST -H 'Content-Type: application/json' \
-  "http://127.0.0.1:8787/v1/bundles/$BUNDLE_ID/materializations?profile=ledger8-v2"
+  "http://127.0.0.1:8787/v1/bundles/$BUNDLE_ID/materializations?profile=zkir31"
 # Fetch each origin-relative artifacts[].url from the materialization response.
 ```
 

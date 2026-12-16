@@ -1,5 +1,9 @@
 # Consumer compatibility and artifact identity
 
+Current native support is only JSON3.0/3.1 through their unchanged isolated
+workers. Retired v2 inputs and reads fail without removing stored evidence.
+Default coordinator metadata is not a third cryptographic backend.
+
 Forge exposes the same path-free `descriptor` object in CLI import/inspect/
 prepare/ensure/resolve/export and HTTP registration/inspection/materialization.
 Exports retain their original immutable `manifest.json` and add `descriptor.json`.
@@ -17,7 +21,7 @@ Descriptor v1 fields:
 | record.bundle_id, name | Source registration identity/name; names can share generated outputs. |
 | materialized | Generation facts exist; this does not mean all stored objects are currently available. Check outer ready and verify actual downloaded bytes. |
 | record.profile, ledger_revision | Exact official backend premises. |
-| serialization | Actual binary IR/prover/verifier tags. V2 IR is `ir-source[v2]`; v3 is `ir-source[v3-generic]`. Keys use `prover-key[v7](IR_TAG)` and `verifier-key[v6]`. |
+| serialization | Actual per-worker binary IR/prover/verifier tags. JSON3.0 and JSON3.1 retain their exact pinned serialization graphs; inspect the selected worker rather than assuming one global key tag. |
 | record.build_fingerprint, worker | Conservative implementation premise; materialized v3 requires the exact worker profile/revision/build/executable SHA-256. |
 | record.k, parameter_digest | Size and SHA-256 of actual upstream-verified parameter bytes. |
 | keygen_recipe | `library-keygen/default-options/no-rng`; no alternative options are implicitly supported. |

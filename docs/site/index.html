@@ -72,7 +72,7 @@
 </div>
 <div>
 <strong>Pinned backends</strong>
-<span>Isolated v2 + v3 profiles</span>
+<span>Two pinned JSON3 profiles</span>
 </div>
 <div>
 <strong>Verified hits</strong>
@@ -214,15 +214,6 @@ run only when materialization needs new keys.</p>
 <tbody>
 <tr>
 <td>
-<code>ledger8-v2</code>
-</td>
-<td>2.0</td>
-<td>Ledger8 8.1.3 · ZKIR 2.1.1<br>
-<code>b5d3e965…</code>
-</td>
-</tr>
-<tr>
-<td>
 <code>zkir3</code>
 </td>
 <td>3.0</td>
@@ -235,7 +226,7 @@ run only when materialization needs new keys.</p>
 </tbody>
 </table>
 </div>
-<p>The v3 workers are separately compiled and locked. Each matches an exact consumer backend. JSON 3.1 uses <code>zkir31</code> with ZKIR <code>e82d81d2…</code>, ledger <code>9a8777c4…</code> and verifier-key[v7]; the older profiles retain verifier-key[v6]. Inspect the installed CLI’s <code>profile</code> before use. Ledger9 transaction/network support remains deferred.</p>
+<p>The v3 workers are separately compiled and locked. Each matches an exact consumer backend. JSON 3.1 uses <code>zkir31</code> with ZKIR <code>e82d81d2…</code>, ledger <code>9a8777c4…</code> and verifier-key[v7]; JSON3.0 retains verifier-key[v6]. Inspect the installed CLI’s <code>profile</code> before use. Ledger9 transaction/network support remains deferred.</p>
 <div class="code-wrap">
 <button class="copy" type="button" aria-label="Copy command">Copy</button>
 <pre>
@@ -245,7 +236,7 @@ zkir-forge --profile zkir3 prepare /absolute/path/circuit.zkir</code>
 </pre>
 </div>
 <p>Input format is detected from bytes. <code>--profile</code> asserts the expected backend; a mismatch fails without fallback or format conversion. Derivations include actual parameter content identity and implementation fingerprints.</p>
-<p>Sources: <a href="https://github.com/midnightntwrk/midnight-ledger/tree/b5d3e965a18e4cac17fac4f38446fc55c524439a">ledger8 v2 pin</a> · <a href="https://github.com/midnightntwrk/midnight-ledger/tree/3a7ae0361d03e6eed4fc91e31f6600f334f605d5">qualified v3 pin</a>.</p>
+<p>Sources: <a href="https://github.com/midnightntwrk/midnight-ledger/tree/3a7ae0361d03e6eed4fc91e31f6600f334f605d5">JSON3.0 pin</a> · <a href="https://github.com/midnightntwrk/midnight-zkir/tree/e82d81d25aabcc5f5092e2bd559083487f577914">JSON3.1 pin</a>. Retired v2 reads and generation are refused without deleting historical bytes.</p>
 </section>
 <section id="http" data-title="An artifact API for one host.">
 <p class="eyebrow">DOCUMENTATION / 04</p>
@@ -258,8 +249,8 @@ zkir-forge --profile zkir3 prepare /absolute/path/circuit.zkir</code>
 
 curl --fail-with-body \
   -H &quot;Content-Type: application/json&quot; \
-  --data-binary @fixtures/assert.zkir \
-  &quot;http://127.0.0.1:8787/v1/bundles?name=assert&amp;profile=ledger8-v2&quot;</code>
+  --data-binary @fixtures/assert-v31.zkir \
+  &quot;http://127.0.0.1:8787/v1/bundles?name=assert&amp;profile=zkir31&quot;</code>
 </pre>
 </div>
 <p>Use the returned bundle identity to request materialization, then retrieve objects by their returned SHA-256 digests. No server filesystem path is accepted as an upload.</p>
@@ -267,7 +258,7 @@ curl --fail-with-body \
 <button class="copy" type="button" aria-label="Copy command">Copy</button>
 <pre>
 <code>curl --fail-with-body -X POST -H &quot;Content-Type: application/json&quot; \
-  &quot;http://127.0.0.1:8787/v1/bundles/BUNDLE_ID/materializations?profile=ledger8-v2&quot;
+  &quot;http://127.0.0.1:8787/v1/bundles/BUNDLE_ID/materializations?profile=zkir31&quot;
 curl --fail-with-body \
   &quot;http://127.0.0.1:8787/v1/objects/SHA256&quot; -o artifact.prover</code>
 </pre>
@@ -399,7 +390,8 @@ prefer a full download or a few resumes over many small ranges.</p>
 <button class="copy" type="button" aria-label="Copy command">Copy</button>
 <pre>
 <code>./bootstrap.sh --check
-./bootstrap.sh -- cargo test --locked --test real_backend -- --ignored --test-threads=1
+./bootstrap.sh -- cargo test --locked --test descriptor -- --ignored --test-threads=1
+./bootstrap.sh -- cargo test --locked --test zkir31 -- --ignored --test-threads=1
 ./bootstrap.sh -- cargo test --locked --test zkir3 -- --ignored --test-threads=1
 ./bootstrap.sh -- python3 scripts/build-docs.py
 ./bootstrap.sh -- python3 scripts/check-docs.py</code>

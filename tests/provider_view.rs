@@ -12,7 +12,10 @@ fn fixture() -> (tempfile::TempDir, String) {
             serde_json::to_vec(&info).unwrap(),
         ),
         ("contract/index.js", b"// original runtime".to_vec()),
-        ("zkir/test.zkir", b"{}".to_vec()),
+        (
+            "zkir/test.zkir",
+            br#"{"version":{"major":3,"minor":1}}"#.to_vec(),
+        ),
         ("zkir/test.bzkir", vec![1]),
         ("keys/test.prover", vec![2]),
         ("keys/test.verifier", vec![3]),
@@ -328,4 +331,22 @@ fn explicit_cache_publish_and_full_audit_work_without_home() {
     assert!(provider_view::read(&target, &id, "contract/index.js").is_ok());
     assert!(!audit().status.success());
     assert!(provider_view::read(&target, &id, "keys/test.prover").is_err());
+}
+
+#[test]
+fn retired_provider_sources_are_rejected_without_removing_bytes() {
+    let (source, _) = fixture();
+    let retired = br#"{"version":{"major":2,"minor":0}}"#;
+    fs::write(source.path().join("zkir/test.zkir"), retired).unwrap();
+    let id = repin(source.path(), |m| {
+        m["zkir"]["test.zkir"]["size"] = retired.len().into();
+        m["zkir"]["test.zkir"]["hash"] = hex::encode(Sha256::digest(retired)).into();
+    });
+    let target = tempfile::tempdir().unwrap();
+    assert!(provider_view::publish(source.path(), &id, target.path()).is_err());
+    assert!(provider_view::read(source.path(), &id, "keys/test.prover").is_err());
+    assert_eq!(
+        fs::read(source.path().join("zkir/test.zkir")).unwrap(),
+        retired
+    );
 }

@@ -1438,3 +1438,79 @@ the design. No hosted runtime, deployment or platform qualification occurred.
   by the explicit test filter; fixture OpenPGP keys are synthetic, with no native
   key generation or production mutation. Independent freeze review and fresh
   hosted CI are still pending; the production token remains absent.
+
+## 2026-12-16 — scoped public native v2 retirement preparation
+
+- Imported34 exact qualified native/test/helper/OpenAPI files and removed only
+  the4obsolete v2 executables from the audited closure. Root Cargo.lock removes
+  245 package identities/adds0; both worker trees/locks and shared source pins
+  remain byte-identical. No private factory/account/Cloudflare history imported.
+- Current native input/read/generation supports only pinned JSON3.0/3.1. The old
+  assert fixture and historical signed evidence remain solely for refusal and
+  preservation controls. Service metadata forge.publication/v2 is unrelated.
+- Preserved every public customer Action/check.sh/governance gate. Optional real
+  proof CI builds/binds both workers and covers both profiles; no dispatch or
+  portable native release is inferred by preparing that workflow.
+- A finite isolated build/functional/fresh macOS crypto campaign is admitted.
+  Source/operator reviews, builds,38conservative generation reservations/10proof
+  actions and actual exact-head CI remain pending at this source checkpoint.
+  Old c0b/f57 arm64 results are component history only. Production/native shared
+  services, credentials, other checkouts and user artifact data are unchanged.
+# 2026-12-16 public native retirement — initial review correction
+
+Independent review of the public v3-only import found two missing bindings in
+the previously qualified component: the fixed export proof qualifier did not
+compare its actual source/parameters with the export claims, and snapshot/raw
+object reads trusted a supported format label without checking the source
+version. The first correction binds the exact pinned worker fixture, exported
+source bytes and non-generating plan/worker identity before proof dispatch;
+snapshot, store and object reads now validate raw source version and format.
+Coherently repinned negative fixtures and a protocol-only proof-dispatch witness
+were added. Their execution, fresh builds, real crypto and hosted CI remain
+pending; no new native release or production change is claimed.
+# 2026-12-16 native retirement qualification follow-up
+
+The initial retirement task stopped after real 3.0 proof controls passed and
+the 3.1 relocation test failed: its fixture copied the compatibility launcher
+without the primary executable. The separate narrow follow-up copies both
+commands, matching the actual package layout, while retaining all assertions
+and worker pins. The spent six generation and three proof reservations and
+original crypto deadline remain in force. Remaining crypto and hosted CI are
+pending; the earlier failed run is not acceptance evidence.
+
+# 2026-12-16 public native retirement accepted
+
+[PR95](https://github.com/betsudo/forge/pull/95) was normally merged at
+`e7667ac57c6a40dac89b1a7ce7a8281dd1ea69de`, with the exact qualified
+`6b77f9a9e7ec0293e78a364078f5a03e43cb8b4c` tree and valid GitHub-reported
+merge signature. Required quality and integrity checks passed under the active
+strict main rules, without bypass. Both pinned worker graphs remain unchanged;
+the root lockfile removes 245 package identities and adds none.
+
+Fresh macOS source checks covered three locked builds, 47 ordinary Rust tests,
+80 client/Action Python tests and 33 functional commands. Both-profile real
+proof/cache/concurrency/HTTP/snapshot/recovery controls passed: ten valid proof
+controls, ten wrong-statement rejections and ten corrupt-proof rejections. The
+meter charged 33 generation-dispatch reservations, including the first failed
+3.1 relocation fixture, under the original 38/10 caps and crypto deadline. These
+are not 33 observed completed keygens. The separate narrow follow-up copied both
+CLI commands; successful 3.0 tests were not repeated and failed work was not refunded.
+The operator preflight failure, initial fixture failure and independent review
+history remain retained in the [scoped index](evidence/public-v3-native-retirement-index.json).
+
+The inherited optional portable Linux workflow was cancelled before candidate
+build, parameter fetch and proofs; its cleanup evidence-upload failure is not a
+passing qualifier. Required Linux source CI passed, but no portable native binary
+release or new Linux runtime proof claim follows. Production and user data were
+unchanged. Four owned rebuildable targets were removed after inactivity checks;
+raw receipts and signed source remain. The source worktree is retained only for
+this documentation closeout. CI91's deployment-token decision and the first paid
+customer experiment remain separate work.
+
+## 2026-12-16 — preserve current main in deployment preparation
+
+Normally merged the accepted public native retirement and its evidence closeout
+into the existing draft deployment branch. Both native and hosted-registry CI
+checks remain required, and current production Worker/UI and client bytes are
+unchanged. Fresh union validation and hosted checks are pending. This prepares
+source only; the production deployment token and first-rollout gate remain open.

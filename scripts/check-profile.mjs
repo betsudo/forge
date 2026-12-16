@@ -10,15 +10,8 @@ const git=new Set(['midnight-zkir','midnight-transient-crypto','midnight-base-cr
 const entries=readFileSync('Cargo.lock','utf8').split('[[package]]').slice(1).map(block=>({
   name:/^name = "([^"]+)"/m.exec(block)?.[1],version:/^version = "([^"]+)"/m.exec(block)?.[1],source:/^source = "([^"]+)"/m.exec(block)?.[1],
 }));
-for(const [name,version] of Object.entries(expected)){
-  const matches=entries.filter(entry=>entry.name===name);
-  assert.equal(matches.length,1,name);
-  assert.equal(matches[0].version,version,name);
-  if(git.has(name)) assert.equal(matches[0].source,'git+https://github.com/midnightntwrk/midnight-ledger?rev=b5d3e965a18e4cac17fac4f38446fc55c524439a#b5d3e965a18e4cac17fac4f38446fc55c524439a');
-  else assert.equal(matches[0].source,'registry+https://github.com/rust-lang/crates.io-index');
-}
-assert.ok(!entries.some(entry=>entry.name?.includes('zkir-v3')),'V3 must stay in its separate worker graph');
-console.log('Official ledger8-8.1.3 dependency profile: OK');
+assert.ok(!entries.some(entry=>entry.name?.startsWith('midnight-') && entry.name !== 'midnight-zkir-forge'), 'Coordinator must not link a legacy crypto graph');
+console.log('Worker-only coordinator: OK');
 
 const worker=readFileSync('workers/zkir3/Cargo.lock','utf8').split('[[package]]').slice(1).map(block=>({name:/^name = "([^"]+)"/m.exec(block)?.[1],version:/^version = "([^"]+)"/m.exec(block)?.[1],source:/^source = "([^"]+)"/m.exec(block)?.[1]}));
 const v3={...expected,'midnight-zkir-v3':'3.0.0-rc.1','midnight-transient-crypto':'2.1.0','midnight-base-crypto':'1.0.0','midnight-serialize':'1.1.0'};
