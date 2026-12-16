@@ -1526,3 +1526,27 @@ Fresh selected48Node and80Python checks passed; three strengthened tests fail
 against the actual previous Worker. No generation/proof/production mutation
 was part of these checks. Independent source review, public exact-head CI and
 actual deployment/readback are pending; broader86/89 work remains separate.
+
+## 2026-12-16 — registry security quick wins deployed
+
+Issue97 runtime05e2c2c is deployed asd04bb8cf-7d9d-479c-b750-e2cdb1d366c9.
+Conservative browser headers and bounded unambiguous credential extraction
+passed independent source review, selected48Node/80Python/5guard checks and
+exact-head GitHub CI. Actual18anonymous HTTP checks confirmed all five unchanged
+UI bodies, three selected DID artifact hashes, HEAD/OPTIONS, CORS/CORP and
+cache/integrity headers. No fresh SDK executable, OAuth/key/publish/proof probe
+is claimed. Seven observed database table counts matched; probes wrote0rows.
+
+The first CLI rollout failed with fetchfailed. A distinct bounded recovery
+upload succeeded, but its first asset-header readback failed; all original URLs
+later passed read-only checks inside the same recovery window, without another
+deployment. Both failures remain recorded; no cache/network root cause is proven.
+Total CLI deployment invocations2, not2observed successful rollouts. No schema,
+backend pin, new paid product, credential or account-permission change occurred.
+
+Owned private build and negative fixtures are removed; raw receipts are retained.
+The source worktree is deferred only for final primary handoff and cleanup.
+CI worktree/dependencies/build remain needed for the separate dedicated-token
+and first automated rollout gate. PR91 remains draft; broad86/89 work stays open.
+This documentation closeout does not relabel its containing commit as the tested
+runtime05e2c2c or as an automated CI production deployment.
