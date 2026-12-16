@@ -1396,3 +1396,9 @@ the design. No hosted runtime, deployment or platform qualification occurred.
   workflow lint and relative documentation links pass. The deterministic
   six-member package matches source, repeats identically and imports from an
   unrelated directory. Independent frozen review/public pin/required CI pending.
+
+- Public runtime6d4043223139642e586f948c483b6043e0e2dbf7 is now on the origin
+  review branch and GitHub reports its configured signature valid. Independent
+  thin-import review passed; examples pin that actual revision. Required hosted
+  exact-head CI and governed merge remain pending, without a customer production
+  workflow or Marketplace claim.

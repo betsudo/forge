@@ -8,7 +8,7 @@ verified-workflow or reproducible-build claims.
 
 Pin the Action by a reviewed full commit SHA. The inert example at
 [`examples/publish-contract.yml`](examples/publish-contract.yml) intentionally
-uses an unusable all-zero placeholder until this source is published.
+pins the public runtime revision `6d4043223139642e586f948c483b6043e0e2dbf7`.
 
 ## Admission and credentials
 
@@ -95,7 +95,7 @@ compatibility. Those remain separate operator acceptance gates.
 1. Build with your existing pinned compiler, retain its complete output, and choose a contract name/version. Forge does not run that build for you.
 2. For a hosted runner, prepare and sign publication metadata beforehand using the account's existing registered key, then make the complete signed tree and both raw signed files available to the job. The example uses this mode and needs no GPG private key on the runner. A dedicated runner with an already available signer can instead use signing mode.
 3. Create a Forge publishing API key in the account UI and place it in your repository/environment secret `FORGE_API_KEY`. The example writes it into a fresh mode-0700 directory/mode-0600 file and removes that exact directory afterward. The Action itself neither provisions nor imports credentials. Restrict jobs with publishing secrets to trusted build code and protected refs/environments.
-4. Replace the deliberately unusable Action revision placeholder with a reviewed published full commit SHA. Copy the inert example only after inserting your build/download stage and actual paths. This local delivery does not publish an Action revision automatically.
+4. Review the full Action commit pinned in the example, then insert your build/download stage and actual paths. The documentation example is inert until copied and configured in your repository.
 5. Keep `provider-url` and `compiler-manifest-sha256` in trusted application configuration. A snapshot's `moving-base-url` is separate and mutable.
 
 The service currently accepts account owners only. An organization-looking repository name cannot authorize an organization publication. No `id-token: write` permission is needed by this initial Action; GitHub App grants/OIDC are not available. Hosted-runners, automatic secret import, enterprise policies and Marketplace distribution are not qualified by local packaging tests.
@@ -110,7 +110,7 @@ a trusted runner where the account's registered signing key is already available
 
 ```yaml
 # Example step for an already provisioned runner; replace all paths/values.
-- uses: betsudo/forge@0000000000000000000000000000000000000000
+- uses: betsudo/forge@6d4043223139642e586f948c483b6043e0e2dbf7
   with:
     api-key-file: /absolute/protected/forge-api-key
     compiler-dir: managed/example
@@ -144,6 +144,4 @@ metadata format, not ZKIR v2 support.
 The actual final Pi verdict remains BLOCKED in the checked metrics; root and
 the independent reviewer disposed the literal0600 wording as a nonblocking
 owner-only-mode limit. No verdict or missing first developer usage was invented.
-The public Action revision is still pending; the all-zero example is deliberately
-inert until replaced with an actually published reviewed full SHA. Organization
-authority stays deferred. See the [safe evidence index](evidence/customer-publishing-action-index.json).
+The public runtime revision is `6d4043223139642e586f948c483b6043e0e2dbf7`, independently reviewed and GitHub-signature verified. Required exact-head repository CI is pending for this documentation checkpoint; a public revision is not a hosted customer publication. Organization authority stays deferred. See the [safe evidence index](evidence/customer-publishing-action-index.json).

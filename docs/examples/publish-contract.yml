@@ -1,5 +1,5 @@
 # Inert example: copy into your repository only after reviewing the workflow.
-# Replace the all-zero Action SHA with the published, reviewed full commit SHA.
+# The full Action SHA below is the published, independently reviewed runtime.
 # Your existing build/download stage must supply the prepared tree and signed files.
 name: Publish existing Forge artifacts
 on:
@@ -39,7 +39,7 @@ jobs:
           keep=true
           trap - EXIT INT TERM
       - id: forge
-        uses: betsudo/forge@0000000000000000000000000000000000000000
+        uses: betsudo/forge@6d4043223139642e586f948c483b6043e0e2dbf7
         with:
           api-key-file: ${{ steps.credential.outputs.file }}
           compiler-dir: managed/example

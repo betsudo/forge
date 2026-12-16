@@ -299,5 +299,5 @@ compiler output with `python3 zkforge.py publish`; `publications` browses your
 account's catalog. The [customer Action guide](docs/github-action.md) explains
 trusted CI contexts, signer/prepared-packet prerequisites, optional public source
 and provenance, immutable SDK pins and qualification limits. Its inert example
-will be pinned only after the actual runtime revision is public. API credentials
+pins the published, independently reviewed full runtime revision. API credentials
 are distinct from prover/verifier artifacts. Public readers need no Forge key.
