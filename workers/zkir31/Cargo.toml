@@ -18,7 +18,7 @@ midnight-transient-crypto = { git = "https://github.com/midnightntwrk/midnight-l
 midnight-base-crypto = { git = "https://github.com/midnightntwrk/midnight-ledger", rev = "9a8777c4d035fc7f38ae286bcf5f8656668efd9f" }
 midnight-serialize = { git = "https://github.com/midnightntwrk/midnight-ledger", rev = "9a8777c4d035fc7f38ae286bcf5f8656668efd9f" }
 midnight-proofs = "=0.8.2"
-midnight-circuits = "=7.2.4"
+midnight-circuits = "=7.3.0"
 midnight-curves = "=0.3.1"
 midnight-zk-stdlib = "=2.3.5"
 rand = "0.8"
