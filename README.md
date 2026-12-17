@@ -1,19 +1,21 @@
-# Midnight ZKIR Forge
+# Forge
 
-Repository home: [betsudo/forge](https://github.com/betsudo/forge). Historical
-issues, PRs and qualification links remain in the original repository.
+Smart-contract artifacts live here.
 
-Forge makes it easy to publish and retrieve the prover and verifier keys derived
-from Midnight ZKIR. A publisher shares an immutable reference to a verified
-compiler artifact bundle; consumers retrieve the exact keys and required ZKIR
-with their standard Midnight providers.
+[![CI](https://github.com/betsudo/forge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/betsudo/forge/actions/workflows/ci.yml)
+[![Security](https://github.com/betsudo/forge/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/betsudo/forge/actions/workflows/security.yml)
+[![CLI beta](https://img.shields.io/badge/CLI-beta-6c63ff)](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.16-beta.1)
+[![License](https://img.shields.io/github/license/betsudo/forge)](LICENSE)
 
-The [product roadmap](docs/planning/roadmap.md) prioritizes a reliable
-publish-and-fetch workflow, then hosted delivery. Forge currently provides a
-local CLI and single-owner HTTP service, with a Nix-owned toolchain and default
-store at `~/.midnight-zkir-forge`.
+[Open Forge](https://zkir.download) · [Getting started](https://zkir.download/getting-started) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-[Documentation site](https://curly-adventure-gken1jg.pages.github.io/) (GitHub sign-in and repository access required).
+Publish signed Midnight compiler output once. Apps and proof servers fetch the exact artifacts through `FetchZkConfigProvider`.
+
+**Build locally or in CI → publish a complete signed bundle → pin its immutable provider URL and compiler manifest hash.** Generation stays in your existing toolchain; publishing and account management require GitHub authentication, while artifact reads are public and credential-free. Optional source packages and package references help users inspect a publication without claiming independent reproducibility.
+
+The preview is limited to **15 total GitHub accounts** and **3 GB (3,000,000,000 logical artifact bytes) per account**. Drafts and retained snapshot revisions count. Existing transport safety limits still apply. Billing is disabled; there is no checkout or paid entitlement yet. See the [publishing guide](docs/contract-publications.md), [operations](docs/registry-deployment.md), and [security test plan](docs/security-testing.md).
+
+The repository also contains the native local cache CLI. Development uses the pinned Nix toolchain; the hosted publishing Python client uses the standard library and needs no bootstrap. The [roadmap](docs/planning/roadmap.md) distinguishes delivered behavior from later work.
 
 ## Supported profiles
 
@@ -302,7 +304,7 @@ GitHub Actions flow, environment setup and its qualification limits.
 
 [Forge at zkir.download](https://zkir.download) hosts complete signed compiler
 artifacts for public FetchZkConfigProvider reads. Build with your existing
-Midnight toolchain locally or in CI; the quiet preview is open to the first 30 total
+Midnight toolchain locally or in CI; the quiet preview is open to the first 15 total
 GitHub accounts (including existing members), with a registered GPG signer required for publication. The hosted publisher accepts ZKIR3.0
 and3.1 only. The native coordinator now delegates these two formats to their
 unchanged isolated workers; its legacy v2 backend is retired. Source integration

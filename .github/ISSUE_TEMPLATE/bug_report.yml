@@ -1,0 +1,20 @@
+name: Bug report
+description: Report a reproducible Forge problem
+title: "bug: "
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include credentials or private contract sources. Report vulnerabilities privately through the Security tab."
+  - type: textarea
+    id: problem
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal sanitized reproduction
+      description: Include version, source commit, OS and relevant component.
+    validations:
+      required: true
