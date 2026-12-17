@@ -52,7 +52,7 @@ test('admitted sessions, CSRF, one-time keys and single-use OAuth state',async()
  assert.equal(home.headers.get('referrer-policy'),'same-origin');
  assert.match(home.headers.get('content-security-policy'),/default-src 'none'; style-src 'self'/);
  for(const view of ['','keys','guide']){const response=await f.fetch('/?view='+view,{headers:cookie});assert.equal(response.status,200);assert.match(await response.text(),/href="\/style.css"/);}
- await f.db.prepare('INSERT INTO publications VALUES(?,?,?,?,?,?,?,?)').bind('a'.repeat(64),owner,'unsafe "><img src=x onerror=alert(1)>','zkir31','b'.repeat(64),'c'.repeat(64),'{}',Date.now()).run();
+ await f.db.prepare('INSERT INTO publications VALUES(?,?,?,?,?,?,?,?)').bind('a'.repeat(64),owner,'unsafe "><img src=x onerror=alert(1)>','zkir31','b'.repeat(64),'c'.repeat(64),JSON.stringify({members:Object.fromEntries(['source','binary_ir','prover','verifier'].map(k=>[k,{sha256:'b'.repeat(64),bytes:1}]))}),Date.now()).run();
  const escaped=await(await f.fetch('/',{headers:cookie})).text();assert.doesNotMatch(escaped,/<img|unsafe|onerror=alert/);assert.match(escaped,/earlier circuit sets/);
  assert.doesNotMatch(await(await f.fetch('/?q=missing',{headers:cookie})).text(),/artifacts\/prover/);
  assert.doesNotMatch(await(await f.fetch('/')).text(),/unsafe|a{64}|Your workspace/);
@@ -141,5 +141,15 @@ test('public error and preflight responses preserve cross-origin consumption wit
   // Route-level 204 returns before metadata parsing: no credentials or provider work.
   await f.db.prepare('INSERT INTO contract_publications(id,account_id,name,version,zkir_version,metadata,signature,verification,state,created_at,circuit_count) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind('a'.repeat(64),owner,'example','1.0.0','3.1','{}','synthetic','{}','published',Date.now(),0).run();
   const options=await f.fetch('/p/'+'a'.repeat(64)+'/keys/alpha.prover',{method:'OPTIONS',headers:{origin:'https://app.example'}});assert.equal(options.status,204);assert.equal(await options.text(),'');assert.equal(options.headers.get('access-control-allow-methods'),'GET, HEAD, OPTIONS');assert.equal(f.provider.calls,0);
+ }finally{await f.mf.dispose();}
+});
+test('billing is disabled by default, authenticated and cannot create checkout or payment side effects',async()=>{
+ const f=await fixture();try{
+  const before=f.provider.calls;assert.equal((await f.fetch('/v1/billing')).status,401);
+  for(const headers of [auth,cookie])assert.deepEqual(await(await f.fetch('/v1/billing',{headers})).json(),{schema:1,enabled:false,provider:null});
+  for(const method of ['GET','POST'])assert.equal((await f.fetch('/v1/billing/checkout',{method,headers:auth})).status,404);
+  assert.equal((await f.fetch('/v1/billing',{method:'POST',headers:auth})).status,404);assert.equal(f.provider.calls,before);
+  const {default:actual}=await import('../worker.mjs'),env={DB:f.db,ARTIFACTS:{},EXTERNAL_ORIGIN:origin,OWNER_GITHUB_ID:owner,BILLING_ENABLED:'true',GITHUB_CLIENT_ID:'synthetic',GITHUB_CLIENT_SECRET:'synthetic',SERVER_SECRET:'synthetic-secret-'.repeat(3)};
+  const unavailable=await actual.fetch(new Request(origin+'/v1/billing',{headers:auth}),env);assert.equal(unavailable.status,503);assert.equal((await unavailable.json()).error,'billing_not_configured');
  }finally{await f.mf.dispose();}
 });

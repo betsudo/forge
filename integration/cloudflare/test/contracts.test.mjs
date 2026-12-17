@@ -179,3 +179,57 @@ test('package-only v2 and artifact-only v1 retain SDK inventories; invalid packa
   }
  }finally{await f.mf.dispose();}
 });
+
+test('quota reserves before R2, exact boundary is idempotent and distinct over-cap drafts are refused',async()=>{
+ const f=await fixture();try{
+  const p=await publication(),size=p.meta.files.reduce((n,x)=>n+x.bytes,0),fill=3_000_000_000-size;
+  await f.db.prepare('INSERT INTO storage_reservations VALUES(?,?,?,?,?,?)').bind('contract','a'.repeat(64),owner,'a'.repeat(64),fill,1).run();
+  const first=await admit(f,p);assert.equal(first.response.status,201,JSON.stringify(first.value));
+  const usage=await(await f.fetch('/v1/storage',{headers:auth})).json();assert.deepEqual(usage,{schema:1,used_bytes:3_000_000_000,limit_bytes:3_000_000_000,available_bytes:0,metric:'retained-artifact-inventory-bytes'});
+  assert.equal((await admit(f,p)).response.status,200);assert.equal((await f.db.prepare('SELECT count(*) n FROM storage_reservations').first()).n,2);
+  const other=await publication({name:'too-large'}),before=(await f.bucket.list()).objects.map(x=>[x.key,x.size,x.etag]);const denied=await admit(f,other);assert.equal(denied.response.status,413);assert.equal(denied.value.error,'storage_quota_exceeded');assert.equal(denied.value.available_bytes,0);assert.equal(denied.value.requested_bytes,other.meta.files.reduce((n,x)=>n+x.bytes,0));assert.deepEqual((await f.bucket.list()).objects.map(x=>[x.key,x.size,x.etag]),before);
+  await upload(f,p);assert.equal((await commit(f,p)).status,201);assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,3_000_000_000);
+  await f.db.prepare('UPDATE api_keys SET revoked_at=1').run();assert.equal((await admit(f,p)).response.status,401);assert.equal((await f.fetch('/v1/storage',{headers:auth})).status,401);
+ }finally{await f.mf.dispose();}
+});
+test('concurrent distinct drafts cannot exceed the last capacity; failed upload keeps reservation',async()=>{
+ const f=await fixture();try{
+  const a=await publication({name:'race-a'}),b=await publication({name:'race-b'}),size=a.meta.files.reduce((n,x)=>n+x.bytes,0);assert.equal(size,b.meta.files.reduce((n,x)=>n+x.bytes,0));
+  await f.db.prepare('INSERT INTO storage_reservations VALUES(?,?,?,?,?,?)').bind('contract','b'.repeat(64),owner,'b'.repeat(64),3_000_000_000-size,1).run();
+  const raced=await Promise.all([admit(f,a),admit(f,b)]);assert.deepEqual(raced.map(r=>r.response.status).sort(),[201,413]);
+  const admitted=raced[0].response.status===201?a:b,usage=await(await f.fetch('/v1/storage',{headers:auth})).json();assert.equal(usage.used_bytes,3_000_000_000);
+  const failed=await f.fetch('/v1/contracts/'+admitted.id+'/files/keys/alpha.prover',{method:'PUT',headers:auth,body:'wrong'});assert.equal(failed.status,400);assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,usage.used_bytes);
+ }finally{await f.mf.dispose();}
+});
+test('historical fallback survives repeated migration and late rows, snapshots count, invalid bytes fail closed',async()=>{
+ const f=await fixture();try{
+  const p=await publication({version:'snapshot'});assert.equal((await admit(f,p)).response.status,201);await upload(f,p);assert.equal((await commit(f,p)).status,201);
+  const q=await publication({version:'snapshot',description:'second retained revision'});assert.equal((await admit(f,q)).response.status,201);await upload(f,q);assert.equal((await commit(f,q)).status,201);
+  const expected=p.meta.files.reduce((n,x)=>n+x.bytes,0)+q.meta.files.reduce((n,x)=>n+x.bytes,0);
+  await f.db.prepare('DELETE FROM storage_reservations').run();
+  for(let i=0;i<2;i++)for(const sql of(await fs.readFile(new URL('../quota-schema.sql',import.meta.url),'utf8')).split(';').map(s=>s.trim()).filter(Boolean))await f.db.prepare(sql).run();
+  assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,expected);
+  // Adoption is a replacement, not a second charge, including historical above-cap usage.
+  await f.db.prepare('INSERT INTO storage_reservations VALUES(?,?,?,?,?,?)').bind('contract','c'.repeat(64),owner,'c'.repeat(64),3_000_000_000,1).run();assert.equal((await admit(f,p)).response.status,200);assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,expected+3_000_000_000);
+  const bad={...q.meta,files:[{path:'keys/a',bytes:'999',sha256:'f'.repeat(64)}]};await f.db.prepare('UPDATE contract_publications SET metadata=? WHERE id=?').bind(JSON.stringify(bad),q.id).run();const r=await f.fetch('/v1/storage',{headers:auth});assert.equal(r.status,503);assert.equal((await r.json()).error,'storage_accounting_unavailable');
+  assert.equal((await admit(f,await publication({name:'fail-closed'}))).response.status,503);
+ }finally{await f.mf.dispose();}
+});
+test('reservations bind legacy descriptor pins, retain R2 failures and reject revoked replay and foreign reuse',async()=>{
+ const {reserveStorage,storageUsage,requireStorage}=await import('../quota.mjs');const f=await fixture();try{
+  const id='d'.repeat(64),pin='e'.repeat(64),who={id:owner,key:'0123456789ab'};
+  await reserveStorage(f.db,who,'set',id,pin,100);await reserveStorage(f.db,who,'set',id,pin,100);assert.equal((await storageUsage(f.db,owner)).used_bytes,100);
+  await assert.rejects(reserveStorage(f.db,who,'set',id,'f'.repeat(64),100),{message:'storage_identity_conflict'});
+  await assert.rejects(requireStorage(f.db,'set',id,'999',pin,100),{message:'storage_accounting_unavailable'});
+  const p=await publication();const result=await admit(f,p);assert.equal(result.response.status,201);
+  const broken=await handleContracts(new Request(origin+'/v1/contracts/'+p.id+'/files/keys/alpha.prover',{method:'PUT',headers:auth,body:p.files.get('keys/alpha.prover')}),{DB:f.db,ARTIFACTS:{get:async()=>{throw Error('synthetic R2 outage');}}},{authorize:async()=>who});assert.equal(broken.status,400);assert.equal((await storageUsage(f.db,owner)).used_bytes,100+p.meta.files.reduce((n,x)=>n+x.bytes,0));
+  await f.db.prepare('UPDATE api_keys SET revoked_at=1').run();await assert.rejects(reserveStorage(f.db,who,'set',id,pin,100),{message:'revoked_key'});
+ }finally{await f.mf.dispose();}
+});
+test('known draft-capacity refusal and DB failure cannot charge a new reservation or write R2',async()=>{
+ const f=await fixture();try{
+  const base=await publication();for(let i=0;i<32;i++)await f.db.prepare("INSERT INTO contract_publications VALUES(?,?,?,?,?,?,?,?,'draft',?,?,NULL)").bind(i.toString(16).padStart(64,'0'),owner,'old-'+i,'snapshot','3.1',base.raw.toString(),base.signature,'{}',1,1).run();
+  const before=await(await f.fetch('/v1/storage',{headers:auth})).json(),p=await publication({name:'no-slot'}),result=await admit(f,p);assert.equal(result.response.status,409);assert.equal(result.value.error,'draft_limit');assert.equal((await f.db.prepare('SELECT count(*) n FROM storage_reservations').first()).n,0);assert.equal((await f.bucket.list()).objects.length,0);assert.deepEqual(await(await f.fetch('/v1/storage',{headers:auth})).json(),before);
+  await f.db.prepare('DELETE FROM contract_publications').run();await f.db.prepare("CREATE TRIGGER broken_draft BEFORE INSERT ON contract_publications BEGIN SELECT RAISE(ABORT,'synthetic'); END").run();assert.equal((await admit(f,p)).response.status,503);assert.equal((await f.db.prepare('SELECT count(*) n FROM storage_reservations').first()).n,0);assert.equal((await f.bucket.list()).objects.length,0);
+ }finally{await f.mf.dispose();}
+});

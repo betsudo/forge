@@ -1,3 +1,4 @@
+import {StorageError,reserveStorage,storageUsage} from './quota.mjs';
 import {landingStyles, landingScript} from './landing.mjs';
 import { handleContracts, listContracts } from './contracts.mjs';
 import { welcomePage, keysPage, guidePage, secretPage, errorPage, stylesheet, publicationStyles, publicationsPage, clientScript, themeScript, themeStyles } from './ui.mjs';
@@ -77,6 +78,7 @@ async function publish(request,env,who){
  if(r.artifact_set_id!==await identity('midnight-zkir-forge/artifacts/v1',generated)||r.bundle_id!==bundle||r.derivation_id!==derivation)return problem(400,'identity_mismatch');
  const old=await publication(env.DB,r.artifact_set_id,who.id);if(old&&old.descriptor_sha!==pin)return problem(409,'set_identity_conflict');
  const valid=await stmt(env.DB,'SELECT token_hash FROM api_keys WHERE id=? AND account_id=? AND revoked_at IS NULL AND expires_at>?',who.key,who.id,Date.now()).first();if(!valid)return problem(401,'revoked_key');
+ await reserveStorage(env.DB,who,'set',r.artifact_set_id,pin,KINDS.reduce((n,k)=>n+expected[k].size,0));
  const receipt=await publishArtifactSet(env.ARTIFACTS,{descriptor,descriptorBytes:raw,descriptorSha256:pin,members},{memberLimit:MEMBER_LIMIT});
  await stmt(env.DB,'INSERT INTO publications(id,account_id,name,selector,source_sha,descriptor_sha,receipt,created_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING',r.artifact_set_id,who.id,r.name,spec.selector,expected.source.digest,pin,JSON.stringify(receipt),Date.now()).run();
  const saved=await publication(env.DB,r.artifact_set_id,who.id);if(!saved||saved.descriptor_sha!==pin||saved.receipt!==JSON.stringify(receipt))return problem(409,'set_identity_conflict');
@@ -110,7 +112,7 @@ async function handle(request,env){
  const githubID=String(identity.id),label=String(identity.login||'GitHub account').slice(0,80);
  const stamp=Date.now(),token=random(),csrf=random();let results;
  try{results=await env.DB.batch([
-  stmt(env.DB,'INSERT INTO accounts(id,label,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM accounts WHERE id=?) OR (SELECT count(*) FROM accounts)<30 ON CONFLICT(id) DO UPDATE SET label=excluded.label RETURNING id',githubID,label,stamp,githubID),
+  stmt(env.DB,'INSERT INTO accounts(id,label,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM accounts WHERE id=?) OR (SELECT count(*) FROM accounts)<15 ON CONFLICT(id) DO UPDATE SET label=excluded.label RETURNING id',githubID,label,stamp,githubID),
   stmt(env.DB,'DELETE FROM sessions WHERE account_id=? AND EXISTS(SELECT 1 FROM accounts WHERE id=?)',githubID,githubID),
   stmt(env.DB,'INSERT INTO sessions(token_hash,account_id,csrf,expires_at) SELECT ?,id,?,? FROM accounts WHERE id=? RETURNING account_id',await hash(token),csrf,stamp+8*3600000,githubID)
  ]);}catch{return admissionError(request,503,'signin_unavailable');}
@@ -120,6 +122,13 @@ async function handle(request,env){
  return new Response(null,{status:303,headers:{location:'/', 'set-cookie':`forge_session=${token}; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800`}});
  }
  const who=await account(request,env,request.method==='POST'?'publish':'status');
+ if(url.pathname==='/v1/billing'){
+  if(!who)return problem(401,'unauthorized');
+  if(request.method!=='GET')return problem(404,'billing_disabled');
+  if(env.BILLING_ENABLED==='true')return problem(503,'billing_not_configured');
+  return reply(200,{schema:1,enabled:false,provider:null});
+ }
+ if(url.pathname.startsWith('/v1/billing/'))return problem(404,'billing_disabled');
  const contractResponse=await handleContracts(request,env,{who,authorize:()=>account(request,env,'publish')});if(contractResponse)return contractResponse;
  if(request.method==='GET'&&url.pathname==='/landing.css')return new Response(landingStyles,{headers:{'content-type':'text/css;charset=utf-8','cache-control':'no-store'}});
  if(request.method==='GET'&&url.pathname==='/landing.js')return new Response(landingScript,{headers:{'content-type':'text/javascript;charset=utf-8','cache-control':'no-store'}});
@@ -138,7 +147,7 @@ async function handle(request,env){
  if(view==='keys')return keysPage({keys,csrf});
  if(view==='guide')return guidePage({csrf,origin});
  const query=(url.searchParams.get('q')||'').slice(0,100),selected=url.searchParams.get('profile'),profile=['3.0','3.1'].includes(selected)?selected:'';
- return publicationsPage({publications:await listContracts(env,who.id),csrf,query,profile,legacyCount:rows.length});
+ return publicationsPage({publications:await listContracts(env,who.id),csrf,query,profile,legacyCount:rows.length,storage:await storageUsage(env.DB,who.id)});
  }
  if(request.method==='POST'&&(url.pathname.startsWith('/api/keys')||url.pathname==='/auth/logout')){
  if(request.headers.has('authorization'))return browserError(request,401,'session_required');
@@ -172,4 +181,4 @@ async function handle(request,env){
  if(request.method==='GET'&&match){const row=await publication(env.DB,match[1],who.id);if(!row)return problem(404,'not_found');if(match[2])return download(env,row,match[2]);return reply(200,{schema:1,id:row.id,name:row.name,profile:row.selector,receipt:JSON.parse(row.receipt)});}
  return problem(404,'not_found');
 }
-export default{async fetch(request,env){let response;try{response=await handle(request,env);}catch{response=problem(400,'request_rejected');}const headers=new Headers(response.headers);if(!headers.has('cache-control'))headers.set('cache-control','no-store');for(const[k,v]of Object.entries({'referrer-policy':response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()==='text/html'?'same-origin':'no-referrer','strict-transport-security':'max-age=2592000','permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','cross-origin-opener-policy':'same-origin','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}))headers.set(k,v);if(!headers.has('cross-origin-resource-policy'))headers.set('cross-origin-resource-policy','same-origin');return new Response(response.body,{status:response.status,headers});}};
+export default{async fetch(request,env){let response;try{response=await handle(request,env);}catch(error){response=error instanceof StorageError?reply(error.status,{error:error.message,...error.details}):problem(400,'request_rejected');}const headers=new Headers(response.headers);if(!headers.has('cache-control'))headers.set('cache-control','no-store');for(const[k,v]of Object.entries({'referrer-policy':response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()==='text/html'?'same-origin':'no-referrer','strict-transport-security':'max-age=2592000','permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','cross-origin-opener-policy':'same-origin','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}))headers.set(k,v);if(!headers.has('cross-origin-resource-policy'))headers.set('cross-origin-resource-policy','same-origin');return new Response(response.body,{status:response.status,headers});}};

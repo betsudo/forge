@@ -1580,3 +1580,10 @@ CI worktree/dependencies/build remain needed for the separate dedicated-token
 and first automated rollout gate. PR91 remains draft; broad86/89 work stays open.
 This documentation closeout does not relabel its containing commit as the tested
 runtime05e2c2c or as an automated CI production deployment.
+
+
+## 2026-12-17 —15-account storage quota and launch hardening source
+
+Owner replaced the prepared30-account slice with15 durable memberships and3,000,000,000 logical artifact bytes per account. Root implemented an additive reservation table/effective historical usage view, exact account/descriptor binding on the owner legacy route, full-inventory pre-R2 reservation and transactional draft admission. Drafts and retained snapshots stay charged; known draft-limit refusals and SQL failures do not consume new reservations. No artifact deletion or backend pin change.60Node checks then61including default-off billing,5deployment guards,2credential-pattern controls, OpenSpec and actionlint passed locally. The initial malformed synthetic legacy receipt was corrected rather than weakening fail-closed accounting; the initial schema-comment splitting failure and owned test-process termination are retained in private logs. Independent quota identity/concurrency and OSS/security reviews found no remaining scoped blocker after corrections.
+
+GitHub secret scanning, push protection and private vulnerability reporting are enabled/read back; main/release protections were already active and preserved. New pinned CodeQL JS/TS/Python/Actions and dependency/pattern scans await actual first CI execution. README/contribution/support/security/templates and the bounded security-testing plan describe current boundaries. Stripe is proposed behind an explicitfalse flag, no working checkout or entitlement. Production schema application, normal protected merge, actual automatic deployment and live verification are pending at this source checkpoint; do not infer delivery from tests.

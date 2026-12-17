@@ -99,7 +99,7 @@ qualification evidence is separate from cached dependencies or fast test results
 
 There is no automatic database migration, reset, prototype deletion, resource
 provisioning or artifact regeneration in deployment. Existing production accounts, credentials, artifacts and named bindings must remain unchanged.
-The Worker uses durable `accounts` membership for the first 30 total GitHub accounts;
+The Worker uses durable `accounts` membership for the first 15 total GitHub accounts;
 the retired publisher-allowlist binding must not be restored.
 
 A failed deploy command can have an uncertain remote outcome; a failed smoke
@@ -113,10 +113,21 @@ A source PR or configured environment is not proof of a successful CI deployment
 Record actual main/run/version and live readback after the production credential
 is installed and the first rollout has completed.
 
-## Source synchronization and readiness — 2026-12-17
+## Historical pre-token source preparation — 2026-12-17
+
+The following three paragraphs describe the earlier source-only checkpoint, not current configuration. The owner has since saved the production token; the current upgrade is15 accounts plus the additive quota schema below. Actual rollout results belong in the deployment record.
 
 Historical synchronization copied Worker/UI/landing from source5231aee14b250be860870b8f4d2d6d0c1fe2894e (Worker6967ef26). Those identities and the initial e62cfd1 green checks are historical component evidence, not the current preview or an automated rollout.
 
 The observed previous live component is runtime05e2c2c / Workerd04bb8cf-7d9d-479c-b750-e2cdb1d366c9. Public main8c8 and draft PR91 remain distinct from reviewed preview functional source5c5f5a132eae9f845bcaf365af0a70df3e8883e5 and this containing documentation commit. The preview replaces only the obsolete publisher allowlist with durable first30-account admission; no schema migration, data deletion or new resource binding is introduced.
 
 The production environment is configured main-only with no required reviewer, and its account variable is correct. Its observed secrets list is empty and administrator bypass remains enabled. Disabling bypass is the desired configuration, not an observed completion. The dedicated deployment token remains a manual owner gate; existing CLI authentication lacks the account API-token creation grant. No credential is copied into source. Source reviews or passing preparatory checks do not prove a successful main CI production deployment. Record the actual merged source, healthy required checks, rollout/version and live readback after the token is entered.
+
+
+## Storage-quota upgrade
+
+Before deploying the quota-capable Worker for the first time, an authorized operator applies `integration/cloudflare/quota-schema.sql` to the existing D1 database and verifies its table/view. This additive schema creates no replacement resources and deletes no records. CI does not silently apply arbitrary migrations. Reapplying this exact schema is idempotent.
+
+The effective usage view includes reservations plus validated historical contract inventories and legacy four-member receipts without reservations, including rows inserted by an older Worker after migration. New signed drafts and legacy sets reserve capacity before R2 writes. Reservation and new draft creation commit in one transaction. Retry/adoption of an exact already-counted identity adds no bytes. Invalid accounting fails closed with503; quota exhaustion returns413 `storage_quota_exceeded` with used, available, requested and limit bytes. `GET /v1/storage` is authenticated and account-scoped.
+
+The account quota is3,000,000,000 logical artifact bytes, including incomplete drafts and all retained snapshot revisions. Descriptor/signature/database metadata and historical unattributable R2 orphan overhead are excluded; it is not a physical-bucket or request-spending ceiling. No failure, logout, key revocation or snapshot advance automatically refunds space. Existing overquota users retain read/sign-in access. New identities are refused. Existing per-request/file/manifest limits remain until a separately qualified streaming/multipart design exists.

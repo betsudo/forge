@@ -11,6 +11,7 @@ export default defineConfig({
     env: {
       EXTERNAL_ORIGIN: bindings.text("https://zkir.download"),
       OWNER_GITHUB_ID: bindings.text("102033808"),
+      BILLING_ENABLED: bindings.text("false"),
       DB: bindings.d1({ id: "516b79cc-0891-457b-8a52-ea1bb200034c", name: "forge-registry" }),
       ARTIFACTS: bindings.r2({ name: "forge-registry-artifacts" }),
       GITHUB_CLIENT_ID: bindings.secret(),

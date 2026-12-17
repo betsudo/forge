@@ -1,3 +1,4 @@
+import {StorageError, reserveStorage, requireStorage, storageUsage} from './quota.mjs';
 import { readKey, readSignature, createMessage, verify } from 'openpgp';
 import { sha256Hex, readBounded } from '../local-mvp/validation.mjs';
 
@@ -126,15 +127,17 @@ async function draft(request,env,context){
  for(const [path,b]of [['compiler/contract-manifest.json',manifest],['compiler/contract-info.json',info]])if(b.length!==files.get(path).bytes||await hash(b)!==files.get(path).sha256)fail('compiler_metadata_integrity');
  const verification=await verifyPublisher(meta,raw,wire.signature,who.id,env),id=await hash(raw);
  who=await validKey(request,env,context);
- const existing=await draftRow(env,id,who.id);if(existing){if(existing.metadata!==decoder.decode(raw))fail('publication_identity_conflict',409);if(existing.state==='draft')await query(env.DB,"UPDATE contract_publications SET signature=?,verification=? WHERE id=? AND account_id=? AND state='draft'",wire.signature,JSON.stringify(verification),id,who.id).run();return json(200,summary(existing,env.EXTERNAL_ORIGIN));}
- const result=await query(env.DB,"INSERT INTO contract_publications(id,account_id,name,version,zkir_version,metadata,signature,verification,state,circuit_count,created_at,published_at) SELECT ?,?,?,?,?,?,?,?,'draft',?,?,NULL WHERE EXISTS(SELECT 1 FROM api_keys WHERE id=? AND account_id=? AND revoked_at IS NULL AND expires_at>CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)) AND (SELECT count(*) FROM contract_publications WHERE account_id=? AND state='draft')<32 ON CONFLICT(id) DO NOTHING",id,who.id,meta.contract.name,meta.contract.version,meta.zkir_version,decoder.decode(raw),wire.signature,JSON.stringify(verification),circuits.length,Date.now(),who.key,who.id,who.id).run();
- const row=await draftRow(env,id,who.id);if(!row)fail(result.meta.changes?'publication_admission':'draft_limit_or_key_invalid',409);
+ const existing=await draftRow(env,id,who.id);if(existing){await reserveStorage(env.DB,who,'contract',id,id,[...files.values()].reduce((n,f)=>n+f.bytes,0));if(existing.metadata!==decoder.decode(raw))fail('publication_identity_conflict',409);if(existing.state==='draft')await query(env.DB,"UPDATE contract_publications SET signature=?,verification=? WHERE id=? AND account_id=? AND state='draft'",wire.signature,JSON.stringify(verification),id,who.id).run();return json(200,summary(existing,env.EXTERNAL_ORIGIN));}
+ const admission=query(env.DB,"INSERT INTO contract_publications(id,account_id,name,version,zkir_version,metadata,signature,verification,state,circuit_count,created_at,published_at) SELECT ?,?,?,?,?,?,?,?,'draft',?,?,NULL WHERE EXISTS(SELECT 1 FROM api_keys WHERE id=? AND account_id=? AND revoked_at IS NULL AND expires_at>CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)) AND (SELECT count(*) FROM contract_publications WHERE account_id=? AND state='draft')<32 AND EXISTS(SELECT 1 FROM storage_reservations WHERE kind='contract' AND object_id=? AND account_id=? AND binding=? AND bytes=?) ON CONFLICT(id) DO NOTHING",id,who.id,meta.contract.name,meta.contract.version,meta.zkir_version,decoder.decode(raw),wire.signature,JSON.stringify(verification),circuits.length,Date.now(),who.key,who.id,who.id,id,who.id,id,[...files.values()].reduce((n,f)=>n+f.bytes,0));
+ await reserveStorage(env.DB,who,'contract',id,id,[...files.values()].reduce((n,f)=>n+f.bytes,0),admission);
+ const row=await draftRow(env,id,who.id);if(!row)fail('draft_limit_or_key_invalid',409);
  await putOnce(env,storageKey(id,'compiler/contract-manifest.json'),manifest);await putOnce(env,storageKey(id,'compiler/contract-info.json'),info);if(sourceRaw)await putOnce(env,storageKey(id,'sources/source-manifest.json'),sourceRaw);
  return json(201,summary(row,env.EXTERNAL_ORIGIN));
 }
 async function upload(request,env,context,id,path){
  let who=await validKey(request,env,context),row=await draftRow(env,id,who.id);if(!row)fail('not_found',404);
  const meta=strictJSON(bytes(row.metadata)),files=validateMetadata(meta),f=files.get(path);if(!f)fail('file_not_declared',404);
+ await requireStorage(env.DB,'contract',id,who.id,id,[...files.values()].reduce((n,f)=>n+f.bytes,0));
  const raw=await readBounded({body:request.body},FILE_LIMIT,path);if(raw.length!==f.bytes||await hash(raw)!==f.sha256)fail('file_integrity');
  if(path.endsWith('.zkir')){const v=strictJSON(raw);if(!exact(v.version,['major','minor'])||v.version.major!==3||!Number.isInteger(v.version.minor)||!['3.0','3.1'].includes('3.'+v.version.minor)||'3.'+v.version.minor!==meta.zkir_version)fail('zkir_version_mismatch');}
  who=await validKey(request,env,context);await putOnce(env,storageKey(id,path),raw);
@@ -148,6 +151,7 @@ async function upload(request,env,context,id,path){
 async function commit(request,env,context,id){
  let who=await validKey(request,env,context),row=await draftRow(env,id,who.id);if(!row)fail('not_found',404);
  const raw=bytes(row.metadata),meta=strictJSON(raw),files=validateMetadata(meta);
+ await requireStorage(env.DB,'contract',id,who.id,id,[...files.values()].reduce((n,f)=>n+f.bytes,0));
  if(row.state==='published'&&meta.contract.version!=='snapshot')return json(200,summary(row,env.EXTERNAL_ORIGIN));
  const verification=await verifyPublisher(meta,raw,row.signature,who.id,env);
  const manifest=await objectBytes(env,id,files.get('compiler/contract-manifest.json')),info=await objectBytes(env,id,files.get('compiler/contract-info.json'));
@@ -187,6 +191,7 @@ async function publicRead(request,env,id,path,mutable=false){
 }
 async function route(request,env,context){
  const url=new URL(request.url),path=url.pathname;
+ if(path==='/v1/storage'&&request.method==='GET'){if(!context.who)fail('unauthorized',401);return json(200,{schema:1,...await storageUsage(env.DB,context.who.id),metric:'retained-artifact-inventory-bytes'});}
  if(path==='/v1/account'&&request.method==='GET'){if(!context.who)fail('unauthorized',401);return json(200,{schema:1,publisher:await publisherIdentity(context.who.id,env)});}
  if(path==='/v1/contracts'){
   if(request.method==='POST')return draft(request,env,context);
@@ -212,4 +217,4 @@ async function route(request,env,context){
  }else row=await query(env.DB,"SELECT p.* FROM contract_aliases a JOIN contract_publications p ON p.id=a.publication_id WHERE a.account_id=? AND a.zkir_version=? AND a.name=? AND a.version=? AND p.state='published'",owner,zkir,name,version).first();
  if(!row)return publicReply(request,404,'Not found');return publicRead(request,env,row.id,decodeURIComponent(file));
 }
-export async function handleContracts(request,env,context){try{return await route(request,env,context);}catch(error){const status=error instanceof ContractError?error.status:400;const response=json(status,{error:error instanceof ContractError?error.message:'publication_request_rejected'});if(request.method==='GET'||request.method==='HEAD'||request.method==='OPTIONS')for(const[k,v]of Object.entries(cors))response.headers.set(k,v);return request.method==='HEAD'?new Response(null,{status:response.status,headers:response.headers}):response;}}
+export async function handleContracts(request,env,context){try{return await route(request,env,context);}catch(error){const status=error instanceof ContractError||error instanceof StorageError?error.status:400;const response=json(status,{error:error instanceof ContractError||error instanceof StorageError?error.message:'publication_request_rejected',...(error instanceof StorageError?error.details:{})});if(request.method==='GET'||request.method==='HEAD'||request.method==='OPTIONS')for(const[k,v]of Object.entries(cors))response.headers.set(k,v);return request.method==='HEAD'?new Response(null,{status:response.status,headers:response.headers}):response;}}
