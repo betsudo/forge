@@ -17,7 +17,7 @@ test('active key rendering uses the database observation and refusal pages remai
  const keys=[{id:'0123456789ab',label:'DB active',expires_at:2,revoked_at:null,observed_at:1,active:1},{id:'1123456789ab',label:'DB expired',expires_at:9999999999999,revoked_at:null,observed_at:1,active:0}];
  const html=await keysPage({keys,csrf}).text();assert.match(html,/<strong>1<\/strong> active key/);assert.match(html,/\/api\/keys\/0123456789ab\/revoke/);assert.doesNotMatch(html,/\/api\/keys\/1123456789ab\/revoke/);
  for(const [code,status,text] of [['key_limit',429,'active key limit'],['key_history_limit',429,'history limit'],['key_not_created',409,'not created'],['preview_full',503,'preview is full'],['signin_unavailable',503,'temporarily unavailable'],['invalid_provider_identity',403,'identity could not be verified']]){
-  const response=errorPage({code,status});assert.equal(response.status,status);const body=await response.text();assert.ok(body.includes(text));assert.match(body,/github.com\/betsudo\/forge\/issues\/new/);assert.doesNotMatch(body,/\{"error"/);
+  const response=errorPage({code,status});assert.equal(response.status,status);const body=await response.text();assert.ok(body.includes(text));assert.ok([...body.matchAll(/href="([^"]+)"/g)].map(([,href])=>new URL(href,'https://zkir.download')).some(link=>link.origin==='https://github.com'&&link.pathname==='/betsudo/forge/issues/new'));assert.doesNotMatch(body,/\{"error"/);
  }
 });
 test('welcome describes app/provider consumption and exposes one GitHub CTA without private controls',async()=>{
