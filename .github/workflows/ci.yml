@@ -141,7 +141,7 @@ jobs:
 
   deploy-registry:
     name: Deploy production registry
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'betsudo/forge'
+    if: ${{ !cancelled() && needs.quality-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'betsudo/forge' }}
     needs: [quality-gate]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
