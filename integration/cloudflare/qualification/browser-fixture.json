@@ -1,0 +1,222 @@
+{
+  "manifest_sha256": "f3267b83f5d71ef921643bb79cb7c625d9eab1607a234d925be0a8dd569e0d18",
+  "runtime": "0.21.0",
+  "files": [
+    {
+      "circuit": "rotateControllerKey",
+      "kind": "prover",
+      "sha256": "e07e5e6e290fc5fa39fd3abe0058d6d0098fe598f882a33fd73a9a60339b25e1",
+      "bytes": 8397839
+    },
+    {
+      "circuit": "rotateControllerKey",
+      "kind": "verifier",
+      "sha256": "bc19c9d71a60b03d4da3b853470ab2bb3336082fa7887369b0a0373cc1c7d1a8",
+      "bytes": 1593
+    },
+    {
+      "circuit": "rotateControllerKey",
+      "kind": "zkir",
+      "sha256": "5c8965a79b23e7c972c00669f50b79bafbf3f991a6c4be3ab8fdca80156eb365",
+      "bytes": 5963
+    },
+    {
+      "circuit": "recoverControllerKey",
+      "kind": "prover",
+      "sha256": "d10b1d2ba7fcb7bc3af37067530422cd41eb5b3e4dfa98da428ccac807ba8c56",
+      "bytes": 8397817
+    },
+    {
+      "circuit": "recoverControllerKey",
+      "kind": "verifier",
+      "sha256": "5c137ae66793635edca77d19e7f2d876993e980d4869606e6485544578690a19",
+      "bytes": 1593
+    },
+    {
+      "circuit": "recoverControllerKey",
+      "kind": "zkir",
+      "sha256": "8b55a03ecda5bcf5873593f2082443dfce9c056cffd7038e0686be30782a99f4",
+      "bytes": 5941
+    },
+    {
+      "circuit": "setAlsoKnownAs",
+      "kind": "prover",
+      "sha256": "4536553b37e9c2197742513279388fdcd2e33dfe83f2bd02b876d8235379a68c",
+      "bytes": 8396396
+    },
+    {
+      "circuit": "setAlsoKnownAs",
+      "kind": "verifier",
+      "sha256": "dfe7b2f7a1d52ee5fb539a1bd378b16dd8b03c984b8f8cf7a45e0478739114f7",
+      "bytes": 1593
+    },
+    {
+      "circuit": "setAlsoKnownAs",
+      "kind": "zkir",
+      "sha256": "f9b4a71a51c8aee22f3551670c1329ac64ce585e7ebf63e14eac1a769b474906",
+      "bytes": 4520
+    },
+    {
+      "circuit": "setVerificationMethod",
+      "kind": "prover",
+      "sha256": "d5a7ab0929a893b295c701226d953e826ba4948b1f17ad56987efad4ca0bd07e",
+      "bytes": 8399834
+    },
+    {
+      "circuit": "setVerificationMethod",
+      "kind": "verifier",
+      "sha256": "26223e52185b79091057ce67c576a51c62e13dd3501311890a3b7ac8ac9d6f5a",
+      "bytes": 1593
+    },
+    {
+      "circuit": "setVerificationMethod",
+      "kind": "zkir",
+      "sha256": "1bd8a7561fbbc3fc9e6317bcad3e6c17a2802a1ddd2fd24dbf496d47e94ca1c3",
+      "bytes": 7958
+    },
+    {
+      "circuit": "removeVerificationMethod",
+      "kind": "prover",
+      "sha256": "9d5a34c8a5d2daceae462b6f4a4dbd1debe181a6c99e8f997e9d19f390584ca2",
+      "bytes": 8396971
+    },
+    {
+      "circuit": "removeVerificationMethod",
+      "kind": "verifier",
+      "sha256": "81424aa61f0af390f2ab3218a646211f8a4e12904b84f5bb1eb5c683b3a2b733",
+      "bytes": 1593
+    },
+    {
+      "circuit": "removeVerificationMethod",
+      "kind": "zkir",
+      "sha256": "9649fce18dcc0fd09e8f355d92c403381fa201728d83295b074ed7813ab4ef03",
+      "bytes": 5095
+    },
+    {
+      "circuit": "setSchnorrJubjubVerificationMethod",
+      "kind": "prover",
+      "sha256": "3813d1ad8f0f2afde40bb5b7cc19a8a7e4bc4765c24b23c246b4eb4e260fffe4",
+      "bytes": 8397742
+    },
+    {
+      "circuit": "setSchnorrJubjubVerificationMethod",
+      "kind": "verifier",
+      "sha256": "7cab459e85cd39351666840152f2b0c4f81c9f09ad9335479cd731d80ac41078",
+      "bytes": 1593
+    },
+    {
+      "circuit": "setSchnorrJubjubVerificationMethod",
+      "kind": "zkir",
+      "sha256": "64e698a2c9f0c7296684616530e6b3eba34ab1d807c2f2664e2b95b730eb667c",
+      "bytes": 5866
+    },
+    {
+      "circuit": "removeSchnorrJubjubVerificationMethod",
+      "kind": "prover",
+      "sha256": "7262d96d30469b2cae27b9322f1d75ed169f00ea4298c324633f8c9fb152e401",
+      "bytes": 8396965
+    },
+    {
+      "circuit": "removeSchnorrJubjubVerificationMethod",
+      "kind": "verifier",
+      "sha256": "611ff09ac87a21a046991a7f29a1585b25639e8b038360ac59d69d5385b2cf10",
+      "bytes": 1593
+    },
+    {
+      "circuit": "removeSchnorrJubjubVerificationMethod",
+      "kind": "zkir",
+      "sha256": "e34b48d30fd68d9fd42095b8d13f009aec12371d129a1cae0a1f1e8d4f779070",
+      "bytes": 5089
+    },
+    {
+      "circuit": "verifySchnorrJubjubDigestSignature",
+      "kind": "prover",
+      "sha256": "b692446011ab7dee8aad2ed677082f6b2ce342fce5cf0d6fdfb67183c16922e1",
+      "bytes": 4200555
+    },
+    {
+      "circuit": "verifySchnorrJubjubDigestSignature",
+      "kind": "verifier",
+      "sha256": "462e4ec91d240360824f985d6d653fd489a01804d88f338f0f6f02c1ae2ac396",
+      "bytes": 1593
+    },
+    {
+      "circuit": "verifySchnorrJubjubDigestSignature",
+      "kind": "zkir",
+      "sha256": "d8c20ddec3ca706ea953312fd736c1805b85559b2e41ca3d4f4de4d005d04105",
+      "bytes": 2983
+    },
+    {
+      "circuit": "setVerificationMethodRelation",
+      "kind": "prover",
+      "sha256": "b724e73f990e6187254eb483743207b38ac711a7bc8cbcf957ee6f79bcf3615b",
+      "bytes": 8402890
+    },
+    {
+      "circuit": "setVerificationMethodRelation",
+      "kind": "verifier",
+      "sha256": "e681650b6a6d104e6fcb44380eb7105518323b7b6dbd7bee5518d48742d0d2d4",
+      "bytes": 1593
+    },
+    {
+      "circuit": "setVerificationMethodRelation",
+      "kind": "zkir",
+      "sha256": "9701a1399dbfeacb148d280795ad4a8408e3c9f5d3f0505cfb4d9bb2052265e2",
+      "bytes": 11014
+    },
+    {
+      "circuit": "setService",
+      "kind": "prover",
+      "sha256": "4fa36d0e82c458706fdbf0a4d47fe59d791ec5b540215c06e4a73c686ef1c605",
+      "bytes": 8396697
+    },
+    {
+      "circuit": "setService",
+      "kind": "verifier",
+      "sha256": "3a09611c3c501e7abeb7fe0216b19538f0c92d26be8fff17c1eea399271eef39",
+      "bytes": 1593
+    },
+    {
+      "circuit": "setService",
+      "kind": "zkir",
+      "sha256": "61985827e8db1396e09ad059b5b68e736961f175c05930a1592d6ce6e5e4dbbb",
+      "bytes": 4821
+    },
+    {
+      "circuit": "removeService",
+      "kind": "prover",
+      "sha256": "dd1b5acc43579da5d802f9d9dea962f23030e51d758cce6adadb13f2c8188aea",
+      "bytes": 8395630
+    },
+    {
+      "circuit": "removeService",
+      "kind": "verifier",
+      "sha256": "97bd109ece8a0141e17f3e40493c9c77ddaef76ac74d0845fc2c85fc837ea3d2",
+      "bytes": 1593
+    },
+    {
+      "circuit": "removeService",
+      "kind": "zkir",
+      "sha256": "4c28eb8045ccc8d4d5ab9f838e118cacee87234fa25d7b915f9336aef36961b9",
+      "bytes": 3754
+    },
+    {
+      "circuit": "deactivate",
+      "kind": "prover",
+      "sha256": "995fe8ec080f4db0b1bc1ba69bc16c496974c78bdd5b1d4c936c20872c1f0674",
+      "bytes": 8395465
+    },
+    {
+      "circuit": "deactivate",
+      "kind": "verifier",
+      "sha256": "3fd3653efc22a0d7f459bae417b98d7828a84c335defa347308add894be96b2c",
+      "bytes": 1593
+    },
+    {
+      "circuit": "deactivate",
+      "kind": "zkir",
+      "sha256": "2cdb84bb3dff32c99842d041aa251d1e71b4e8e659a7d7ca6d5171f3d30e90dc",
+      "bytes": 3589
+    }
+  ]
+}

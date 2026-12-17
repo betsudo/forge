@@ -1,0 +1,12 @@
+{
+  "name": "forge-contract-provider-qualification",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "fetch-provider-v5": "npm:@midnightntwrk/midnight-js-fetch-zk-config-provider@5.0.3",
+    "fetch-provider-v6": "npm:@midnightntwrk/midnight-js-fetch-zk-config-provider@6.0.0"
+  },
+  "overrides": {
+    "@effect/platform": "0.97.2"
+  }
+}

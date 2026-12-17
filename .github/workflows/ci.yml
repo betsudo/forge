@@ -17,8 +17,8 @@ env:
   CARGO_PROFILE_TEST_DEBUG: "0"
   CARGO_INCREMENTAL: "0"
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   checks:
     runs-on: ubuntu-24.04
@@ -90,7 +90,7 @@ jobs:
   quality-gate:
     name: Forge quality gate
     if: always()
-    needs: [checks, real-proofs]
+    needs: [checks, real-proofs, registry-checks]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -99,10 +99,105 @@ jobs:
           EXPECT_PROOFS: ${{ github.event_name == 'workflow_dispatch' && inputs.real_proofs }}
           PROOF_RESULT: ${{ needs.real-proofs.result }}
           CHECK_RESULT: ${{ needs.checks.result }}
+          REGISTRY_RESULT: ${{ needs.registry-checks.result }}
         run: |
           test "$CHECK_RESULT" = success
+          test "$REGISTRY_RESULT" = success
           if [ "$EXPECT_PROOFS" = true ]; then
             test "$PROOF_RESULT" = success
           else
             test "$PROOF_RESULT" = skipped
+          fi
+
+  registry-checks:
+    name: Hosted registry checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3c6342b75005b9cc7c7d4069c3e9179247c89012 # v31
+      - name: Locked credential-free registry build and protocol checks
+        env:
+          CF_SEND_TELEMETRY: "false"
+        run: |
+          ./bootstrap.sh -- nix develop --no-update-lock-file ./integration/cloudflare/toolchain -c bash -c '
+            set -euo pipefail
+            cd integration/cloudflare
+            npm ci --ignore-scripts --no-audit --no-fund
+            node_modules/.bin/cf build
+            node_modules/.bin/cf deploy --prebuilt --dry-run --no-provision
+            node --test --test-skip-pattern="publish both existing qualified v3 exports|original DID compiler bundle" test/*.test.mjs
+            cd ../..
+            node scripts/check-registry-deployment.mjs
+            node --test scripts/test-registry-deploy-guard.mjs
+            python3 scripts/check-forge-sources.py
+            python3 scripts/check-forge-publications.py
+            python3 scripts/check-forge-publish.py
+          '
+
+  deploy-registry:
+    name: Deploy production registry
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'betsudo/forge'
+    needs: [quality-gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    environment:
+      name: production
+      url: https://zkir.download
+    concurrency:
+      group: registry-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3c6342b75005b9cc7c7d4069c3e9179247c89012 # v31
+      - name: Build and verify the exact deployment without production credentials
+        env:
+          CF_SEND_TELEMETRY: "false"
+        run: |
+          ./bootstrap.sh -- nix develop --no-update-lock-file ./integration/cloudflare/toolchain -c bash -c '
+            set -euo pipefail
+            cd integration/cloudflare
+            npm ci --ignore-scripts --no-audit --no-fund
+            node_modules/.bin/cf build
+            node_modules/.bin/cf deploy --prebuilt --dry-run --no-provision
+            node --test --test-skip-pattern="publish both existing qualified v3 exports|original DID compiler bundle" test/*.test.mjs
+            cd ../..
+            node scripts/check-registry-deployment.mjs
+          '
+      - name: Guard current main and deploy existing production resources
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          CF_SEND_TELEMETRY: "false"
+        run: |
+          # Variables intentionally expand inside the inner Nix shell.
+          # shellcheck disable=SC2016
+          ./bootstrap.sh -- nix develop --no-update-lock-file ./integration/cloudflare/toolchain -c bash -c '
+            set -euo pipefail
+            node scripts/registry-deploy-guard.mjs
+            cd integration/cloudflare
+            node_modules/.bin/cf deploy --prebuilt --no-provision --message "GitHub ${GITHUB_SHA}" --tag "${GITHUB_SHA}" | tee "$RUNNER_TEMP/registry-deployment.log"
+          '
+      - name: Verify public delivery without publishing or authentication
+        env:
+          CF_SEND_TELEMETRY: "false"
+        run: ./bootstrap.sh -- nix develop --no-update-lock-file ./integration/cloudflare/toolchain -c node scripts/smoke-registry.mjs
+      - name: Record source and deployment version
+        if: always()
+        env:
+          DEPLOY_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          printf '### Registry deployment\n\nCommit: %s\n\n' "$DEPLOY_SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/registry-deployment.log" ]; then
+            grep -E 'Current Version ID: [0-9a-f-]{36}' "$RUNNER_TEMP/registry-deployment.log" >> "$GITHUB_STEP_SUMMARY" || true
           fi

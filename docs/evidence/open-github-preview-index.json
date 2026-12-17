@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "issue": 98,
+  "status": "formatting-source-candidate-awaiting-coordinator-decision",
+  "scope": "Public source only; no deployed preview or actual CI rollout claim",
+  "source_base": "49a84f5858d5e5566ef12797a65db21338f06573",
+  "functional_component_head": "5c5f5a132eae9f845bcaf365af0a70df3e8883e5",
+  "functional_candidate": "d69117fe363357aba1dbc25e8194c8454179d84c84751f4258c55de93e24f3bf",
+  "documentation_head": "containing signed documentation commit, distinct from tested functional source",
+  "format_change": "Exactly8 WHEN/THEN markers bolded; semantic requirements and all functional bytes unchanged",
+  "functional_checks": {
+    "node_passed": 55,
+    "deployment_guards_passed": 5,
+    "build_config_profile_policy_passed": true,
+    "fresh_execution_in_documentation_stage": false,
+    "receipt_sha256": "835f9e6163bac8bc88eb21e7a02fb9f3e3360bd408dc10350f7d5611e0cc3086"
+  },
+  "independent_functional_review": {
+    "cloudflare_sha256": "82cb99aaa5e85ce08f5da5212b450e7133b6800ca123eaae1bf98e2aef96418d",
+    "coordinator_sha256": "5c755719e76a0798dd57eeeef59aa37fc2dbc7d56f425637246681ab9a478134",
+    "scope": "functional source only; predecessor format blocker not waived"
+  },
+  "native_browser_fixture": {
+    "receipt_sha256": "55f83b30a92368829edc5eec0255dd27ba7a7a0904edacce39c0e0ae5a9844d8",
+    "scope": "frozen actual Worker HTML/headers, synthetic local identity, actual Chrome forms/mobile; no production OAuth/key/publication probe",
+    "forms_exact_origin": 4,
+    "mobile_width": 390
+  },
+  "history": {
+    "previous_task": "FAILED_SPEC_FORMAT_UNACCEPTED",
+    "canonical_metrics": "https://github.com/betsudo/forge/issues/98#issuecomment-7790100394",
+    "failure_review": "https://github.com/betsudo/forge/issues/98#issuecomment-7790100781",
+    "unique_organic_Pi_leaves": [
+      "741860464eaf8a48ccd6bcd9cab08565415a7289677f5d86f4f303f491fa46a0",
+      "83693c9384c619e7d5f1285a3b44cdbee6e713808dc72c6c4e4651a4fb428b81",
+      "61b991454133ab90d2816ddc2abc14a32e6dd96800947cc2fe2012b45fe79e41"
+    ],
+    "Pi1": "organic timeout300.389s/full4MiB charged; inactive reconciliation preserved",
+    "Pi2": "requested changes; actual cookie authority and D1-result findings corrected; negative obsolete-binding test retained under Root disposition",
+    "Pi3": "NO_VERDICT: terminal capture truncated heading; no inferred PASS",
+    "charged_corrections": 2,
+    "additional_Pi_this_stage": 0,
+    "failures_retained": [
+      "operator protocol-before-build ENOENT",
+      "orphan fixture FK and obsolete allowlist expectation",
+      "rollback fixture numeric/text trigger mismatch",
+      "malformed D1 result classification initial HOLD",
+      "issue97 HTML no-referrer Origin:null compatibility miss; HTML-only same-origin exception preserves strict CSRF"
+    ]
+  },
+  "claims": {
+    "source_accepted": false,
+    "production_deployed": false,
+    "actual_CI_rollout": false,
+    "real_GitHub_signup_qualified": false
+  },
+  "pending": [
+    "fresh structural/protected-source checks and scoped CF/Root review of containing docs candidate",
+    "coordinator actual source decision after scoped publication/readback",
+    "owner dedicated deployment-token entry and actual exact-head CI/deployment readback"
+  ]
+}

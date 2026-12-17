@@ -1,0 +1,16 @@
+{
+  "name": "forge-cloudflare-registry",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cf build && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "cf": "1.1.0",
+    "vite": "8.4.4"
+  },
+  "dependencies": {
+    "openpgp": "6.3.3"
+  }
+}

@@ -1,5 +1,35 @@
 # Progress
 
+## 2026-12-17 — open GitHub preview source formatting closeout
+
+- Functional component `5c5f5a132eae9f845bcaf365af0a70df3e8883e5` is distinct from this containing documentation commit. Its actual local55Node/5guard/build/config/profile/policy checks and scoped Cloudflare/Root functional reviews are reused only because every runtime, UI, config, test, CLI, schema and dependency byte is unchanged. No fresh functional test or production authentication action is claimed.
+- The predecessor task was **FAILED_SPEC_FORMAT**, posted and read back in [the canonical three-leaf report](https://github.com/betsudo/forge/issues/98#issuecomment-7790100394) and [failure review](https://github.com/betsudo/forge/issues/98#issuecomment-7790100781). Its three organic Pi leaves, two charged corrections, initial300s timeout/full4MiB charge, all earlier failures and Pi3 **NO_VERDICT** capture limitation remain preserved. This finite stage adds0Pi and0functional repairs within the original issue deadline.
+- Only eight WHEN/THEN markers become bold; requirement/scenario meaning is unchanged. Fresh structural/profile/policy/protection/signature checks and exact CF/Root review qualify this documentation candidate separately; source acceptance remains pending the coordinator's actual decision.
+- Root's saved local Chrome fixture used actual frozen Worker HTML/headers with synthetic in-memory identity: four native forms sent the exact loopback Origin; desktop and six mobile states were observed, with390px root width. It did not sign into production, mint a real key or publish artifacts. The synthetic site was removed after hash/open-file checks; no reclaimed-space amount is claimed.
+- The observed production component remains runtime05e2c2c / Workerd04bb8cf. Public main8c8 and draft PR91, a main-only production environment and account variable do not establish automatic deployment: the dedicated token is missing and observed administrator bypass is still enabled. Token entry, healthy exact-head GitHub checks and actual CI rollout/readback remain separate coordinator/owner gates.
+
+
+## 2026-12-17 — issue #98 open GitHub preview source candidate
+
+- Prepared source for a quiet first-30-total-account GitHub preview. Durable
+  `accounts` membership replaces the retired publisher allowlist; canonical numeric
+  provider identity, GPG publication controls and owner-only legacy writes remain
+  separate authorities.
+- Admission and account-scoped session rotation use one conditional D1 batch and
+  check both returned IDs before issuing a cookie. Full capacity and database
+  uncertainty have distinct 503 responses; no account, credential or artifact
+  deletion or compensating rollback is introduced.
+- Added local-Miniflare acceptance coverage for capacity races, duplicate/relogin,
+  transactional session failure, invalid identity and orphan credential refusal.
+  This is pending operator execution and independent identity/concurrency review;
+  it is not runtime, deployment or source-acceptance evidence.
+
+- Initial Pi developer timed out at its300s limit; its attempt and full output allowance remain charged. Initial pre-build protocol invocation and two actual functional failures are retained; no first-try success is claimed.
+- Coordinator-confirmed native browser controls found the issue97 global no-referrer policy causes Origin:null on native POST forms. Owner-authorized working onboarding supersedes only that HTML policy with same-origin; APIs and public SDK responses retain no-referrer and strict Origin/CSRF checks remain. Original97 evidence is historical and did not cover this compatibility defect.
+- Independent functional review found uncertain D1 result shapes could be mislabeled as full. The final correction validates three successful result envelopes, coherent account/session rows and change counts before reporting admission or capacity; malformed or partial results fail unavailable with no cookie or retry promise. Same-ID callbacks and full-capacity relogin now probe old/new cookie authority and stale-CSRF mutation denial.
+- The deployment test that rejects reintroduced obsolete allowlist configuration is retained as a useful negative control. External immutable factory candidates/check receipts bind this work; the pending tracked index does not claim acceptance or need to reference its containing commit.
+- The signed admission specification has plain WHEN/THEN while the public structural checker requires bold markers. Its H02-bound bytes remain unchanged: SPEC_FORMAT_BLOCKED, source acceptance pending a separately admitted formatting-only stage; functional results cannot make that check green.
+
 ## 2026-10-20 — owner-revised RC and local compiler goal
 
 - Owner prioritized a Forge-owned representative Passport/midnight-did benchmark,
@@ -1378,6 +1408,21 @@ the design. No hosted runtime, deployment or platform qualification occurred.
   Cloud deployment, Compact edits, hosted CI and shared installation/cache
   changes remain out of scope. Owned scratch is cleaned after source capture.
 
+## 2026-12-16 — hosted registry deployment automation
+
+- Preparing a focused publication of already reviewed hosted-registry source,
+  its two validation/storage helpers and stdlib publishing client from local
+  source0778cb4/deployedab038. Unrelated native/factory changes are not imported.
+- Added credential-free hosted checks to the existing required quality gate,
+  strict main/source/build guards and a serialized production job. Main runs
+  cannot cancel an admitted deployment; PR cancellation remains available.
+- Isolated a supported Node24.22.3 Nix toolchain for cf1.1.0; root/native pins
+  remain unchanged. No provisioning, DB migration/reset or app-secret transfer.
+- Local build/dry-run,27selected protocol/UI,4guard and32Python checks,
+  workflow lint and specification checks pass. Independent review, environment/token setup, source PR and actual Actions
+  deployment remain pending. External full-artifact campaigns are separate.
+
+
 ## 2026-12-16 — focused customer publishing import
 
 - Imported the accepted account/GPG Action, standalone client, package builder
@@ -1402,6 +1447,27 @@ the design. No hosted runtime, deployment or platform qualification occurred.
   thin-import review passed; examples pin that actual revision. Required hosted
   exact-head CI and governed merge remain pending, without a customer production
   workflow or Marketplace claim.
+
+## 2026-12-16 — synchronize deployment preparation with launched code
+
+- Normally merged actual main158e4480/Action PR93 without rewriting existing PR91
+  history. Accepted main client interfaces/tests and all old quality gates remain.
+- Carried six current production Worker/UI/landing/test files from5231aee as one
+  source closure, preserving named bindings, schema, locks and native pins.
+- Added bounded anonymous checks for both landing assets and documented the
+  actual cf1.1 domain/token authority limit. No token, deployment, schema, artifact
+  or production-account mutation is performed by this preparation. Fresh exact
+  checks, independent review and public PR update remain pending at this checkpoint.
+- The Action beta is now publicly released and verified through PR93; its
+  full runtime6d404322 pin is usable. No hosted customer publishing job or paid
+  customer is inferred. PR91 remains draft until the owner's token gate is met.
+
+- Current assembled source passes44protocol/UI tests,5deployment/smoke guards,
+  all80focusedPython checks, locked build/no-provision dry-run and policy/spec/
+  profile/lint checks. The two external full-artifact campaigns remain excluded
+  by the explicit test filter; fixture OpenPGP keys are synthetic, with no native
+  key generation or production mutation. Independent freeze review and fresh
+  hosted CI are still pending; the production token remains absent.
 
 ## 2026-12-16 — scoped public native v2 retirement preparation
 
@@ -1470,3 +1536,59 @@ unchanged. Four owned rebuildable targets were removed after inactivity checks;
 raw receipts and signed source remain. The source worktree is retained only for
 this documentation closeout. CI91's deployment-token decision and the first paid
 customer experiment remain separate work.
+
+## 2026-12-16 — preserve current main in deployment preparation
+
+Normally merged the accepted public native retirement and its evidence closeout
+into the existing draft deployment branch. Both native and hosted-registry CI
+checks remain required, and current production Worker/UI and client bytes are
+unchanged. Fresh union validation and hosted checks are pending. This prepares
+source only; the production deployment token and first-rollout gate remain open.
+
+## 2026-12-16 — two small registry security protections
+
+Issue97 adds hostname-only30day HSTS, restricted unused browser capabilities,
+no-referrer/opener isolation and a private/site CORP default that preserves
+public provider cross-origin headers. Credential parsing rejects ambiguous
+cookies, empty Authorization fallback and oversized OAuth inputs before lookup.
+Existing session/CSRF/allowlist/scopes/schema and cryptographic pins are intact.
+Fresh selected48Node and80Python checks passed; three strengthened tests fail
+against the actual previous Worker. No generation/proof/production mutation
+was part of these checks. Independent source review, public exact-head CI and
+actual deployment/readback are pending; broader86/89 work remains separate.
+
+## 2026-12-16 — registry security quick wins deployed
+
+Issue97 runtime05e2c2c is deployed asd04bb8cf-7d9d-479c-b750-e2cdb1d366c9.
+Conservative browser headers and bounded unambiguous credential extraction
+passed independent source review, selected48Node/80Python/5guard checks and
+exact-head GitHub CI. Actual18anonymous HTTP checks confirmed all five unchanged
+UI bodies, three selected DID artifact hashes, HEAD/OPTIONS, CORS/CORP and
+cache/integrity headers. No fresh SDK executable, OAuth/key/publish/proof probe
+is claimed. Seven observed database table counts matched; probes wrote0rows.
+
+The first CLI rollout failed with fetchfailed. A distinct bounded recovery
+upload succeeded, but its first asset-header readback failed; all original URLs
+later passed read-only checks inside the same recovery window, without another
+deployment. Both failures remain recorded; no cache/network root cause is proven.
+Total CLI deployment invocations2, not2observed successful rollouts. No schema,
+backend pin, new paid product, credential or account-permission change occurred.
+
+Owned private build and negative fixtures are removed; raw receipts are retained.
+The source worktree is deferred only for final primary handoff and cleanup.
+CI worktree/dependencies/build remain needed for the separate dedicated-token
+and first automated rollout gate. PR91 remains draft; broad86/89 work stays open.
+This documentation closeout does not relabel its containing commit as the tested
+runtime05e2c2c or as an automated CI production deployment.
+
+
+## 2026-12-17 —15-account storage quota and launch hardening source
+
+Owner replaced the prepared30-account slice with15 durable memberships and3,000,000,000 logical artifact bytes per account. Root implemented an additive reservation table/effective historical usage view, exact account/descriptor binding on the owner legacy route, full-inventory pre-R2 reservation and transactional draft admission. Drafts and retained snapshots stay charged; known draft-limit refusals and SQL failures do not consume new reservations. No artifact deletion or backend pin change.60Node checks then61including default-off billing,5deployment guards,2credential-pattern controls, OpenSpec and actionlint passed locally. The initial malformed synthetic legacy receipt was corrected rather than weakening fail-closed accounting; the initial schema-comment splitting failure and owned test-process termination are retained in private logs. Independent quota identity/concurrency and OSS/security reviews found no remaining scoped blocker after corrections.
+
+GitHub secret scanning, push protection and private vulnerability reporting are enabled/read back; main/release protections were already active and preserved. New pinned CodeQL JS/TS/Python/Actions and dependency/pattern scans await actual first CI execution. README/contribution/support/security/templates and the bounded security-testing plan describe current boundaries. Stripe is proposed behind an explicitfalse flag, no working checkout or entitlement. Production schema application, normal protected merge, actual automatic deployment and live verification are pending at this source checkpoint; do not infer delivery from tests.
+
+
+### First security-run corrections
+
+The first Security run onf1f7967 actually reported one moderate advisory in the SDK qualification-only graph and one high-severity CodeQL URL-regex warning in a test assertion. Both remain recorded, not suppressed. The test now parses rendered hrefs and asserts exact GitHub origin/path. Qualification-only @effect/platform is overridden to the already pinnedpatched0.97.2; SDK5.0.3/6.0.0, Worker dependencies and native backend pins are unchanged. Fresh public DID retrieval with both actual SDKs passed72 artifact size/SHA checks plus runtime and wrong-pin/missing-circuit controls. The qualification npm audit reports0 vulnerabilities; this is not repository-wide clearance (the separate provider/native alerts remain).61Node tests passed again. Actual replacement GitHub security results remain pending.
