@@ -1592,3 +1592,8 @@ GitHub secret scanning, push protection and private vulnerability reporting are 
 ### First security-run corrections
 
 The first Security run onf1f7967 actually reported one moderate advisory in the SDK qualification-only graph and one high-severity CodeQL URL-regex warning in a test assertion. Both remain recorded, not suppressed. The test now parses rendered hrefs and asserts exact GitHub origin/path. Qualification-only @effect/platform is overridden to the already pinnedpatched0.97.2; SDK5.0.3/6.0.0, Worker dependencies and native backend pins are unchanged. Fresh public DID retrieval with both actual SDKs passed72 artifact size/SHA checks plus runtime and wrong-pin/missing-circuit controls. The qualification npm audit reports0 vulnerabilities; this is not repository-wide clearance (the separate provider/native alerts remain).61Node tests passed again. Actual replacement GitHub security results remain pending.
+
+
+### First automatic-main deployment scheduling correction
+
+PR91 merged normally at e580993 with all eight required checks successful and verified signature/tree. Main run49954377201 passed native, registry and quality, but deployment wasSKIPPED: the intentionally skipped optional proof job propagated through the dependency chain under GitHub's implicit success condition. No deployment command ran and no new-live claim applies to that run. Add an explicit non-cancelled status condition plus successful aggregate result while retaining push/main/repository, environment and current-source guards. Local actionlint and independent exact-diff review precede a separate protected corrective PR; natural main execution remains the runtime gate, with no manual rerun/dispatch or gate bypass.
