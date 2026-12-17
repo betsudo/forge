@@ -22,6 +22,19 @@ function reply(status,value,headers={}){return new Response(JSON.stringify(value
 function problem(status,error){return reply(status,{error});}
 function browserError(request,status,code,options={}){return request.headers.get('accept')?.includes('text/html')?errorPage({status,code,...options}):problem(status,code);}
 function canonicalGithubID(value){return typeof value==='string'&&/^[1-9]\d*$/.test(value)&&Number.isSafeInteger(Number(value))&&String(Number(value))===value;}
+// Only a coherent successful D1 result can prove capacity or admission.
+function admissionResult(results,id){
+ if(!Array.isArray(results)||results.length!==3)return null;
+ for(const row of results){
+  if(!row||typeof row!=='object'||Array.isArray(row)||!Object.hasOwn(row,'success')||row.success!==true||row.error!=null||!Object.hasOwn(row,'results')||!Array.isArray(row.results)||!row.meta||!Number.isSafeInteger(row.meta.changes)||row.meta.changes<0)return null;
+ }
+ const [account,rotation,session]=results;
+ if(rotation.results.length!==0||account.results.length>1||session.results.length>1)return null;
+ if(account.meta.changes!==account.results.length||session.meta.changes!==session.results.length)return null;
+ if(account.results.length===0&&session.results.length===0)return rotation.meta.changes===0?'full':null;
+ const exact=(row,key)=>row!==null&&typeof row==='object'&&!Array.isArray(row)&&Object.keys(row).length===1&&Object.hasOwn(row,key)&&row[key]===id;
+ return account.results.length===1&&session.results.length===1&&exact(account.results[0],'id')&&exact(session.results[0],'account_id')?'admitted':null;
+}
 function admissionError(request,status,code,headers={}){const response=browserError(request,status,code);return new Response(response.body,{status,headers:{...Object.fromEntries(response.headers),...headers}});}
 
 const stmt=(db,sql,...args)=>db.prepare(sql).bind(...args);
@@ -101,9 +114,9 @@ async function handle(request,env){
   stmt(env.DB,'DELETE FROM sessions WHERE account_id=? AND EXISTS(SELECT 1 FROM accounts WHERE id=?)',githubID,githubID),
   stmt(env.DB,'INSERT INTO sessions(token_hash,account_id,csrf,expires_at) SELECT ?,id,?,? FROM accounts WHERE id=? RETURNING account_id',await hash(token),csrf,stamp+8*3600000,githubID)
  ]);}catch{return admissionError(request,503,'signin_unavailable');}
- const accountID=results?.[0]?.results?.[0]?.id,sessionID=results?.[2]?.results?.[0]?.account_id;
- if(accountID===undefined&&sessionID===undefined)return admissionError(request,503,'preview_full',{'retry-after':'3600'});
- if(accountID!==githubID||sessionID!==githubID)return admissionError(request,503,'signin_unavailable');
+ const outcome=admissionResult(results,githubID);
+ if(outcome==='full')return admissionError(request,503,'preview_full',{'retry-after':'3600'});
+ if(outcome!=='admitted')return admissionError(request,503,'signin_unavailable');
  return new Response(null,{status:303,headers:{location:'/', 'set-cookie':`forge_session=${token}; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800`}});
  }
  const who=await account(request,env,request.method==='POST'?'publish':'status');

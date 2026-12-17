@@ -26,7 +26,7 @@ test('approved warm copy and public workflow use real routes, with no private co
  assert.equal((html.match(/<h1\b/g)||[]).length,1);assert.match(html,/aria-label="Pause diagram animation"/);
 });
 test('landing example and open preview have explicit useful destinations without capacity inventions',async()=>{
- const html=await welcomePage().text();assert.match(html,/href="\/getting-started#try-example"/);assert.doesNotMatch(html,/href="[^"]*publication\.json"/);assert.match(html,/Quiet first-30-account preview/);assert.doesNotMatch(html,/invitation|invited|remaining/i);assert.ok(!html.includes('__PILOT_URL__'));
+ const html=await welcomePage().text();assert.match(html,/href="\/getting-started#try-example"/);assert.doesNotMatch(html,/href="[^"]*publication\.json"/);assert.match(html,/Preview · 30 accounts/);assert.doesNotMatch(html,/invitation|invited|remaining/i);assert.ok(!html.includes('__PILOT_URL__'));
 });
 test('decorative motion pauses and resumes by user, visibility and reduced preference independently',()=>{
  const b=browser();assert.equal(b.classes.has('motion-paused'),false);

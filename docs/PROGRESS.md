@@ -17,6 +17,8 @@
 
 - Initial Pi developer timed out at its300s limit; its attempt and full output allowance remain charged. Initial pre-build protocol invocation and two actual functional failures are retained; no first-try success is claimed.
 - Coordinator-confirmed native browser controls found the issue97 global no-referrer policy causes Origin:null on native POST forms. Owner-authorized working onboarding supersedes only that HTML policy with same-origin; APIs and public SDK responses retain no-referrer and strict Origin/CSRF checks remain. Original97 evidence is historical and did not cover this compatibility defect.
+- Independent functional review found uncertain D1 result shapes could be mislabeled as full. The final correction validates three successful result envelopes, coherent account/session rows and change counts before reporting admission or capacity; malformed or partial results fail unavailable with no cookie or retry promise. Same-ID callbacks and full-capacity relogin now probe old/new cookie authority and stale-CSRF mutation denial.
+- The deployment test that rejects reintroduced obsolete allowlist configuration is retained as a useful negative control. External immutable factory candidates/check receipts bind this work; the pending tracked index does not claim acceptance or need to reference its containing commit.
 - The signed admission specification has plain WHEN/THEN while the public structural checker requires bold markers. Its H02-bound bytes remain unchanged: SPEC_FORMAT_BLOCKED, source acceptance pending a separately admitted formatting-only stage; functional results cannot make that check green.
 
 ## 2026-10-20 — owner-revised RC and local compiler goal
