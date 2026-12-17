@@ -1,5 +1,14 @@
 # Progress
 
+## 2026-12-17 — open GitHub preview source formatting closeout
+
+- Functional component `5c5f5a132eae9f845bcaf365af0a70df3e8883e5` is distinct from this containing documentation commit. Its actual local55Node/5guard/build/config/profile/policy checks and scoped Cloudflare/Root functional reviews are reused only because every runtime, UI, config, test, CLI, schema and dependency byte is unchanged. No fresh functional test or production authentication action is claimed.
+- The predecessor task was **FAILED_SPEC_FORMAT**, posted and read back in [the canonical three-leaf report](https://github.com/betsudo/forge/issues/98#issuecomment-7790100394) and [failure review](https://github.com/betsudo/forge/issues/98#issuecomment-7790100781). Its three organic Pi leaves, two charged corrections, initial300s timeout/full4MiB charge, all earlier failures and Pi3 **NO_VERDICT** capture limitation remain preserved. This finite stage adds0Pi and0functional repairs within the original issue deadline.
+- Only eight WHEN/THEN markers become bold; requirement/scenario meaning is unchanged. Fresh structural/profile/policy/protection/signature checks and exact CF/Root review qualify this documentation candidate separately; source acceptance remains pending the coordinator's actual decision.
+- Root's saved local Chrome fixture used actual frozen Worker HTML/headers with synthetic in-memory identity: four native forms sent the exact loopback Origin; desktop and six mobile states were observed, with390px root width. It did not sign into production, mint a real key or publish artifacts. The synthetic site was removed after hash/open-file checks; no reclaimed-space amount is claimed.
+- The observed production component remains runtime05e2c2c / Workerd04bb8cf. Public main8c8 and draft PR91, a main-only production environment and account variable do not establish automatic deployment: the dedicated token is missing and observed administrator bypass is still enabled. Token entry, healthy exact-head GitHub checks and actual CI rollout/readback remain separate coordinator/owner gates.
+
+
 ## 2026-12-17 — issue #98 open GitHub preview source candidate
 
 - Prepared source for a quiet first-30-total-account GitHub preview. Durable

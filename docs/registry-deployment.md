@@ -113,15 +113,10 @@ A source PR or configured environment is not proof of a successful CI deployment
 Record actual main/run/version and live readback after the production credential
 is installed and the first rollout has completed.
 
-## Current source synchronization
+## Source synchronization and readiness — 2026-12-17
 
-The deployment branch integrates public Action/client main158e4480 normally,
-retaining its accepted runtime interfaces and all existing checks. Worker, UI,
-landing and their focused tests are copied from accepted production source
-5231aee14b250be860870b8f4d2d6d0c1fe2894e (Worker6967ef26). This keeps session SQL
-admission fences, active/history key limits and live onboarding together. The
-initial e62cfd1 green checks are historical; fresh exact-head checks and independent
-review are required. No migration or resource-binding change accompanies this sync.
+Historical synchronization copied Worker/UI/landing from source5231aee14b250be860870b8f4d2d6d0c1fe2894e (Worker6967ef26). Those identities and the initial e62cfd1 green checks are historical component evidence, not the current preview or an automated rollout.
 
-The dedicated production token is still a manual owner gate. A passing draft PR
-is preparation evidence, not an actual GitHub production deployment.
+The observed previous live component is runtime05e2c2c / Workerd04bb8cf-7d9d-479c-b750-e2cdb1d366c9. Public main8c8 and draft PR91 remain distinct from reviewed preview functional source5c5f5a132eae9f845bcaf365af0a70df3e8883e5 and this containing documentation commit. The preview replaces only the obsolete publisher allowlist with durable first30-account admission; no schema migration, data deletion or new resource binding is introduced.
+
+The production environment is configured main-only with no required reviewer, and its account variable is correct. Its observed secrets list is empty and administrator bypass remains enabled. Disabling bypass is the desired configuration, not an observed completion. The dedicated deployment token remains a manual owner gate; existing CLI authentication lacks the account API-token creation grant. No credential is copied into source. Source reviews or passing preparatory checks do not prove a successful main CI production deployment. Record the actual merged source, healthy required checks, rollout/version and live readback after the token is entered.
