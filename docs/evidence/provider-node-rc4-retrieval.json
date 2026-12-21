@@ -46,10 +46,26 @@
   "proof_or_generation_calls": 0,
   "qualification_top_level_compact_runtime": "0.20.0 (unchanged)",
   "package_lock_sha256": "536e2df2bc7f71bcb1c5ecafee0c18e9fc732544d137d2d2593c1b6a6c706a54",
-  "harness_sha256": "9a98d1f7aa47bfab6f2526dcfebc824c9040040a341d613eb814bb71ab1e2805",
+  "harness_sha256": "a3549f8a6f6a41fdf97f5b72d0df2cbb02e40a49ae94272e1800e6dea47fc046",
   "limits": [
     "Original Compact0.36/runtime0.21 artifact reads only, no contract import/execution or proof.",
     "Not a new Compact0.35/runtime0.20 full proof qualification, transaction/ledger compatibility or public Fetch/CDN/production readiness claim.",
     "Earlier full qualification receipts remain historical. Existing proof assertions are unchanged."
-  ]
+  ],
+  "fixture_read_controls": "single no-follow/nonblocking regular FD, capped reads, FD/path identity and size/mtime/ctime continuity",
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "node": "v24.18.1"
+  },
+  "fixture_refusal_probes": [
+    "symlink",
+    "replace-after-open",
+    "rewrite-after-first-read"
+  ],
+  "predecessor_security_finding": {
+    "head": "b9e4b400a89d892f824e437e1281bb61371f61e4",
+    "finding": "CodeQL Potential file system race condition in the new qualification-only harness",
+    "disposition": "path check/reopen replaced by bounded single-FD reads and FD/path version continuity; local positive/refusal campaigns pass; fresh CodeQL remains a separate merge gate"
+  }
 }

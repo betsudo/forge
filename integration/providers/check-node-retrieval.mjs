@@ -2,6 +2,7 @@
 // node check-node-retrieval.mjs MODULE BUNDLE CIRCUIT MANIFEST_SHA RUNTIME EMPTY_ERROR SCRATCH
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {constants} from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
@@ -15,9 +16,30 @@ const hash = data => createHash('sha256').update(data).digest('hex');
 const names = ['compiler/contract-manifest.json', 'compiler/contract-info.json',
   `zkir/${circuit}.bzkir`, `keys/${circuit}.prover`, `keys/${circuit}.verifier`];
 const read = async name => {
-  const file = path.join(input, name), stat = await fs.lstat(file);
-  assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.size <= 32 * 1024 ** 2);
-  return fs.readFile(file);
+  const file = path.join(input, name), limit = 32 * 1024 ** 2;
+  assert.ok(Number.isInteger(constants.O_NOFOLLOW), 'fixture reads require no-follow support');
+  const handle = await fs.open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const before = await handle.stat({bigint:true});
+    assert.ok(before.isFile() && before.size <= BigInt(limit), 'bounded regular fixture required');
+    const chunks = []; let size = 0;
+    for (;;) {
+      const buffer = Buffer.alloc(Math.min(65536, limit + 1 - size));
+      const {bytesRead} = await handle.read(buffer, 0, buffer.length, null);
+      if (!bytesRead) break;
+      size += bytesRead;
+      assert.ok(size <= limit, 'fixture grew beyond read bound');
+      chunks.push(buffer.subarray(0, bytesRead));
+    }
+    const after = await handle.stat({bigint:true}), named = await fs.lstat(file, {bigint:true});
+    assert.ok(named.isFile() && !named.isSymbolicLink(), 'fixture path replaced');
+    for (const key of ['dev', 'ino', 'size', 'mtimeNs', 'ctimeNs']) {
+      assert.equal(after[key], before[key], 'fixture changed while reading');
+      assert.equal(named[key], before[key], 'fixture path changed while reading');
+    }
+    assert.equal(BigInt(size), before.size, 'fixture length changed');
+    return Buffer.concat(chunks);
+  } finally { await handle.close(); }
 };
 const originals = new Map(await Promise.all(names.map(async name => [name, await read(name)])));
 assert.equal(hash(originals.get(names[0])), pin, 'independently pinned original compiler manifest');
