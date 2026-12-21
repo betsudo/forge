@@ -1,12 +1,12 @@
 # Binary release installation and pinned Nix use
 
-The pending RC source version is `2026.10.0-rc.1` across the CLI, both workers
+The source version is `2026.10.0-rc.1` across the CLI, both workers
 and product metadata. The native builder rejects a tag that differs from the
 committed Cargo version before starting Nix. Native candidate qualification uses
 the standalone shell asset from an unrelated directory; its simulated GitHub
 transport remains distinct from actual release-download acceptance.
 
-## Standalone installer asset (RC preparation)
+## Standalone installer
 
 `zkir-forge-installer.sh` is a self-contained shell entry point generated from
 the canonical `scripts/install-release.py`. A downloaded copy needs no repository
@@ -19,10 +19,13 @@ sh /path/to/zkir-forge-installer.sh --version "$FORGE_RC_VERSION" \
 ```
 
 Select an explicit published version and verify the installer against that
-release's authenticated checksums. The planned RC is `v2026.10.0-rc.1`; it is not
-published yet. The candidate builder includes the standalone script in
+release's authenticated checksums. Historical [RC1](https://github.com/betsudo/forge/releases/tag/v2026.10.0-rc.1)
+and [RC2](https://github.com/betsudo/forge/releases/tag/v2026.10.0-rc.2) assets are
+published and remain immutable. Their exact backend/platform qualification is
+separate from current v3-only source; matching a version string is not proof of
+matching source or compatibility. The candidate builder includes the script in
 `SHA256SUMS` alongside the platform archive, canonical Python installer and runtime
-source companions. Exact RC native and release-download qualification is pending.
+source companions. This update does not publish a new native release.
 
 The shell embeds the maintained Python implementation rather than duplicating
 archive, profile, locking or rollback logic. Regenerate it after changing that
@@ -32,8 +35,7 @@ Python executable. Run offline shell-entry tests from an unrelated directory wit
 `./bootstrap.sh -- python3 scripts/check-installer.py --standalone`; those fixtures
 do not establish native portability or real release downloading.
 
-The installer and candidate builder are local implementation work. **No downloadable
-Forge binary release is published by this increment.** A supported target is not
+No historical release asset is replaced by this source update. A supported target is not
 qualified merely because the script recognizes its name. macOS/Linux ARM64/x86_64
 are the target matrix; clean-runtime qualification is tracked separately per target.
 
@@ -44,8 +46,8 @@ Pin a full reviewed commit without cloning a working tree. The default package
 includes the CLI, matched workers and CI helper:
 
 ```sh
-nix profile install 'github:betsudo/forge/9b1d7bbd6f55d05adb8d0543c16b659ac24e6e80'
-nix shell 'github:betsudo/forge/9b1d7bbd6f55d05adb8d0543c16b659ac24e6e80'
+nix profile install 'github:betsudo/forge/95f752125bec9fe6f6f171a29d58109186aefc6b'
+nix shell 'github:betsudo/forge/95f752125bec9fe6f6f171a29d58109186aefc6b'
 ```
 
 The example pins the migrated baseline. Replace it with a reviewed full commit
@@ -178,3 +180,16 @@ New release archives contain identical executable bytes for both; old schema1
 legacy-only releases remain installable and keep both installed launchers usable
 on rollback. Existing release archive names and managed installation paths stay
 stable. An unrelated file at either launcher path refuses installation.
+
+## Slow connections
+
+Native asset transfer uses an absolute300seconds plus declared archive/checksum
+bytes at32KiB/s, capped at3600seconds. This allowance is not a bandwidth guarantee.
+Metadata has its own300second bound. Progress never resets either deadline, and
+all byte, checksum, inventory, platform and activation checks remain in force.
+
+`--download-timeout-seconds N` selects an integer1..3600 and is validated before
+any managed-prefix creation. A transfer timeout kills and reaps the gh child and
+removes private staging without activating partial files. Retry is a new explicit
+operator action. The standalone script is regenerated from the canonical Python
+source; old immutable installer assets are not silently updated.
