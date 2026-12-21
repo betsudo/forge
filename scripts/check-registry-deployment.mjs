@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 export const ACCOUNT='3244a89b22728bb80d312fc329a4b278';
 export const WORKER='forge-registry';
 export const expectedWorker={name:WORKER,compatibilityDate:'2026-12-15',domains:['zkir.download'],env:{
- EXTERNAL_ORIGIN:{type:'text',value:'https://zkir.download'},OWNER_GITHUB_ID:{type:'text',value:'102033808'},BILLING_ENABLED:{type:'text',value:'false'},
+ EXTERNAL_ORIGIN:{type:'text',value:'https://zkir.download'},OWNER_GITHUB_ID:{type:'text',value:'102033808'},ADMIN_GITHUB_ID:{type:'text',value:'102033808'},BILLING_ENABLED:{type:'text',value:'false'},
  DB:{type:'d1',name:'forge-registry',id:'516b79cc-0891-457b-8a52-ea1bb200034c'},ARTIFACTS:{type:'r2',name:'forge-registry-artifacts'},
  GITHUB_CLIENT_ID:{type:'secret'},GITHUB_CLIENT_SECRET:{type:'secret'},SERVER_SECRET:{type:'secret'}},manifest:{type:'partial',mainModule:'index.js',modules:{}}};
 export function validateBuild(config,worker,bundle){
