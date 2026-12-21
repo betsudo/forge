@@ -1,7 +1,7 @@
 # Administration
 
-Sign in with the configured administrator's GitHub account and use **Admin** in
-the ordinary navigation, or open `/admin`. Choose **Return to publications** to
+Sign in with the configured administrator's GitHub account and open `/admin`
+directly or use your bookmark. Administration is intentionally absent from navigation. Choose **Return to publications** to
 use Forge normally. The initial administrator is `yshyn-iohk`, identified by
 GitHub's stable numeric ID `102033808`; a login rename does not transfer access.
 
@@ -29,8 +29,7 @@ Every admin page and `GET /v1/admin/overview` requires a current browser session
 and the configured numeric identity. CLI bearer tokens, mixed cookie/bearer
 requests and client-supplied role headers grant no access. Logout, expiry or
 rotation before final SQL-time disclosure admission refuses the observation;
-already disclosed information cannot be retroactively recalled. The navigation
-link is a hint, never the authorization boundary. Browser-back restoration clears
+already disclosed information cannot be retroactively recalled. Keeping the URL unlisted does not grant access or replace the authorization boundary. Browser-back restoration clears
 the private snapshot and revalidates access.
 
 There are no admin write, impersonation, account-deletion, quota-override, payment

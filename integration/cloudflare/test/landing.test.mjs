@@ -7,13 +7,14 @@ import worker from '../worker.mjs';
 function browser({saved='system',dark=false,reduced=false,hidden=false}={}){
  const callbacks={},events={},scheme={matches:dark,addEventListener:(_,fn)=>callbacks.scheme=fn},motion={matches:reduced,addEventListener:(_,fn)=>callbacks.reduced=fn};
  const store=new Map([['forge-theme',saved]]),classes=new Set(),root={dataset:{}};
- const appearance={value:'system',addEventListener:(_,fn)=>callbacks.appearance=fn};
+ const buttons=Object.fromEntries(['system','light','dark'].map(mode=>[mode,{dataset:{themeChoice:mode},setAttribute(){},addEventListener(_,fn){this.click=fn;}}]));
+ const choose=mode=>buttons[mode].click();
  const caption={textContent:''},icon={innerHTML:''};
  const toggle={disabled:false,attributes:{},setAttribute(k,v){this.attributes[k]=v},querySelector:s=>s==='span'?caption:icon,addEventListener:(_,fn)=>callbacks.toggle=fn};
  const diagram={paused:0,playing:0,pauseAnimations(){this.paused++},unpauseAnimations(){this.playing++}};
- const document={documentElement:root,hidden,body:{classList:{toggle:(key,yes)=>yes?classes.add(key):classes.delete(key)}},getElementById:id=>({appearance,'flow-lines':diagram,'motion-toggle':toggle})[id],addEventListener:(name,fn)=>events[name]=fn};
+ const document={documentElement:root,hidden,body:{classList:{toggle:(key,yes)=>yes?classes.add(key):classes.delete(key)}},querySelectorAll:()=>Object.values(buttons),getElementById:id=>({'flow-lines':diagram,'motion-toggle':toggle})[id],addEventListener:(name,fn)=>events[name]=fn};
  vm.runInNewContext(landingScript,{document,window:{addEventListener:(name,fn)=>events[name]=fn},matchMedia:q=>q.includes('reduced-motion')?motion:scheme,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
- return{callbacks,events,scheme,motion,store,classes,root,appearance,toggle,caption,diagram,document};
+ return{callbacks,events,scheme,motion,store,classes,root,buttons,choose,toggle,caption,diagram,document};
 }
 
 test('approved warm copy and public workflow use real routes, with no private controls or preview labels',async()=>{
@@ -39,11 +40,11 @@ test('decorative motion pauses and resumes by user, visibility and reduced prefe
 test('system appearance follows OS; explicit choices and cross-tab changes share only the existing preference',()=>{
  const b=browser({dark:true});assert.equal(b.root.dataset.theme,'dark');
  b.scheme.matches=false;b.callbacks.scheme();assert.equal(b.root.dataset.theme,'light');
- b.appearance.value='dark';b.callbacks.appearance();assert.equal(b.store.get('forge-theme'),'dark');
+ b.choose('dark');assert.equal(b.store.get('forge-theme'),'dark');
  b.scheme.matches=false;b.callbacks.scheme();assert.equal(b.root.dataset.theme,'dark');
  b.events.storage({key:'forge-theme',newValue:'light'});assert.equal(b.root.dataset.theme,'light');
  b.events.storage({key:'unrelated',newValue:'dark'});assert.equal(b.root.dataset.theme,'light');
- b.appearance.value='not-a-theme';b.callbacks.appearance();assert.equal(b.appearance.value,'system');assert.equal(b.store.get('forge-theme'),'system');assert.equal(b.store.size,1);
+ b.buttons.dark.dataset.themeChoice='not-a-theme';b.choose('dark');assert.equal(b.root.dataset.appearance,'system');assert.equal(b.store.get('forge-theme'),'system');assert.equal(b.store.size,1);
 });
 test('fresh navigation restores saved explicit appearance over an opposite OS preference',()=>{
  assert.equal(browser({saved:'light',dark:true}).root.dataset.theme,'light');
@@ -52,7 +53,7 @@ test('fresh navigation restores saved explicit appearance over an opposite OS pr
  assert.equal(browser({saved:'system',dark:false}).root.dataset.theme,'light');
 });
 test('storage denied and missing SVG animation methods do not prevent pause or theme changes',()=>{
- assert.doesNotThrow(()=>vm.runInNewContext(landingScript,{document:{documentElement:{dataset:{}},hidden:false,body:{classList:{toggle(){}}},getElementById:id=>id==='appearance'?{addEventListener(){}}:id==='flow-lines'?{}:{setAttribute(){},addEventListener(){},querySelector(){return{}}},addEventListener(){}},window:{addEventListener(){}},matchMedia:()=>({matches:false,addEventListener(){}}),localStorage:{getItem(){throw Error('disabled')}}}));
+ assert.doesNotThrow(()=>vm.runInNewContext(landingScript,{document:{documentElement:{dataset:{}},hidden:false,body:{classList:{toggle(){}}},querySelectorAll:()=>[{dataset:{themeChoice:'system'},setAttribute(){},addEventListener(){}}],getElementById:id=>id==='flow-lines'?{}:{setAttribute(){},addEventListener(){},querySelector(){return{}}},addEventListener(){}},window:{addEventListener(){}},matchMedia:()=>({matches:false,addEventListener(){}}),localStorage:{getItem(){throw Error('disabled')}}}));
 });
 test('reduced-motion styles remove CSS and SVG travelers, with no external asset dependencies',()=>{
  assert.match(landingStyles,/@media\(prefers-reduced-motion:reduce\)/);assert.match(landingStyles,/\.traveler,\.flow-highlight\{display:none!important\}/);

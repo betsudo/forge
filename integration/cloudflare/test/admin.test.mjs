@@ -41,7 +41,7 @@ test('admin routes require current explicit numeric-ID browser authority, not be
    assert.equal((await f.send(path,{id:null,headers:{authorization:'Bearer '+f.key}})).status,401);
    for(const method of ['POST','PUT','DELETE']){const response=await f.send(path,{method});assert.equal(response.status,405);assert.equal(response.headers.get('allow'),'GET');}
   }
-  const ordinary=await f.send('/');assert.equal(ordinary.status,200);assert.match(await ordinary.text(),/href="\/admin">Admin/);
+  const ordinary=await f.send('/');assert.equal(ordinary.status,200);assert.doesNotMatch(await ordinary.text(),/href="\/admin">Admin/);
   const peer=await f.send('/',{id:other});assert.equal(peer.status,200);assert.doesNotMatch(await peer.text(),/href="\/admin">Admin/);
   assert.deepEqual(await f.snapshot(),before,'read-only and forbidden requests must not mutate durable data');
  }finally{await f.mf.dispose();}
