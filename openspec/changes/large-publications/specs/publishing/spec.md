@@ -33,7 +33,7 @@ with correct MIME/length/hash ETag/CORS and bounded single-range/HEAD behavior.
 stored version fails, and default SDK integrity is not disabled.
 
 ### Requirement: explicit capacity and migration
-Quota SHALL default to25GB for every account with consistent atomic accounting
+Quota SHALL default to50GB for every account with consistent atomic accounting
 and display; publication must also fit the account's remaining capacity.
 #### Scenario: deploy or quota exhaustion
 **WHEN** applying additive multipart schema or reserving capacity concurrently

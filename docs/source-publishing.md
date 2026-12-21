@@ -59,7 +59,7 @@ compiler/toolchain pins and build instructions yourself.
 
 Each source file is limited to2MiB, with at most128 payload files and16MiB total.
 All compiler and source files together, including the source manifest, must stay
-within256 files/256MiB. Canonical package paths use safe ASCII names, at most six
+within1,024 files/32GiB and the account’s remaining50GB allowance. Canonical package paths use safe ASCII names, at most six
 segments and180 characters. The directory scan is limited to4096 entries.
 File identity, size and timestamps are checked using nonsymlink directory/file
 descriptors; each source is reread and compared before upload.

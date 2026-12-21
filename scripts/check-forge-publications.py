@@ -40,6 +40,57 @@ class CompilerInputTests(unittest.TestCase):
  def test_modified_declared_key_is_rejected(self):
   (self.root/'keys/alpha.prover').write_bytes(b'changed')
   with self.assertRaisesRegex(RuntimeError,'differs from original manifest'):self.prepare()
+ def replace_file(self,path,raw):
+  (self.root/path).write_bytes(raw)
+  file=self.root/'compiler/contract-manifest.json';manifest=json.loads(file.read_bytes());directory,name=path.split('/');manifest.setdefault(directory,{'type':'directory'})[name]={'type':'file','size':len(raw),'hash':hashlib.sha256(raw).hexdigest()};file.write_text(json.dumps(manifest))
+ def test_missing_source_map_footer_is_diagnosed_without_rewriting(self):
+  (self.root/'contract').mkdir();raw=b'export const contract = {};\n';self.replace_file('contract/index.js',raw+b'//# sourceMappingURL=index.js.map\n');(self.root/'contract/index.js').write_bytes(raw)
+  with self.assertRaisesRegex(RuntimeError,'exact 34-byte source-map footer is missing'):self.prepare()
+  self.assertEqual((self.root/'contract/index.js').read_bytes(),raw)
+ def test_managed_parent_suggests_contract_without_choosing(self):
+  managed=self.root/'managed';child=managed/'trust-registry';child.mkdir(parents=True)
+  for name in ['compiler','keys','zkir']:(self.root/name).rename(child/name)
+  self.args.from_compiler=managed
+  with self.assertRaisesRegex(RuntimeError,'Choose the contract output directory') as observed:self.prepare()
+  self.assertIn(str(child),str(observed.exception));self.assertIn('--from-compiler',str(observed.exception));self.assertNotIn('symlink',str(observed.exception))
+ def test_missing_directory_and_file_are_not_called_symlinks(self):
+  self.args.from_compiler=self.root/'missing'
+  with self.assertRaisesRegex(RuntimeError,'does not exist'):self.prepare()
+  self.args.from_compiler=self.root/'compiler/contract-info.json'
+  with self.assertRaisesRegex(RuntimeError,'must be a directory'):self.prepare()
+  self.args.from_compiler=self.root;(self.root/'compiler/contract-info.json').unlink()
+  with self.assertRaisesRegex(RuntimeError,'compiler artifact is missing: compiler/contract-info.json'):self.prepare()
+ def test_compiler_info_uses_its_separate_two_mib_boundary(self):
+  info=json.loads((self.root/'compiler/contract-info.json').read_bytes());info['padding']=''
+  base=json.dumps(info,separators=(',',':')).encode();info['padding']='x'*(publications.MAX_COMPILER_JSON-len(base));raw=json.dumps(info,separators=(',',':')).encode()
+  self.assertEqual(len(raw),2*1024*1024);self.replace_file('compiler/contract-info.json',raw)
+  self.assertEqual(self.prepare()[4],raw)
+  self.replace_file('compiler/contract-info.json',raw+b' ')
+  with self.assertRaisesRegex(RuntimeError,'compiler/contract-info.json is 2,097,153 bytes; limit is 2,097,152 bytes'):self.prepare()
+ def test_large_file_is_hashed_with_bounded_reads(self):
+  raw=b'p'*(17*1024*1024+123);self.replace_file('keys/alpha.prover',raw)
+  root,metadata,*_=self.prepare();item=next(f for f in metadata['files'] if f['path']=='keys/alpha.prover')
+  self.assertEqual(item['bytes'],len(raw));self.assertEqual(item['sha256'],hashlib.sha256(raw).hexdigest())
+  with self.assertRaisesRegex(RuntimeError,'limit is'):publications.read_bundle_file(client,root,item['path'])
+ def test_multipart_resume_skips_only_verified_identical_parts(self):
+  raw=b'p'*(17*1024*1024+123);self.replace_file('keys/alpha.prover',raw);root,metadata,*_=self.prepare();item=next(f for f in metadata['files'] if f['path']=='keys/alpha.prover');calls=[];first=hashlib.sha256(raw[:publications.PART_SIZE]).hexdigest()
+  def request(server,key,path,method='GET',body=None,headers=None,timeout=30):
+   calls.append((path,method,len(body or b'')))
+   if path.endswith('/uploads'):return {'schema':1,'id':'a'*32,**item,'part_size':publications.PART_SIZE,'state':'open','parts':[{'number':1,'sha256':first,'bytes':publications.PART_SIZE,'etag':'first'}]}
+   if path.endswith('/complete'):return item
+   number=int(path.rsplit('/',1)[1]);self.assertLessEqual(len(body),publications.PART_SIZE);return {'number':number,'bytes':len(body),'sha256':hashlib.sha256(body).hexdigest(),'etag':'part'}
+  with mock.patch.object(client,'request',side_effect=request),mock.patch.object(client,'emit'):
+   self.assertEqual(publications.upload_multipart(client,'https://example.invalid','synthetic',root,item,'b'*64,30),item)
+  self.assertEqual([c[0].rsplit('/',1)[1] for c in calls if c[1]=='PUT'],['2','3'])
+ def test_open_bundle_file_detects_same_length_mutation(self):
+  path='keys/alpha.prover'
+  with self.assertRaisesRegex(RuntimeError,'changed while reading'):
+   with publications.open_bundle_file(client,self.root,path) as stream:
+    stream.read(1);(self.root/path).write_bytes(b'xxxxxx')
+ def test_large_deadlines_remain_finite_and_bounded(self):
+  self.assertEqual(client.positive_timeout('86400'),86400)
+  for value in ['86400.1','inf','nan','0','-1']:
+   with self.assertRaises(argparse.ArgumentTypeError):client.positive_timeout(value)
  def test_missing_compiler_file_is_rejected(self):
   (self.root/'keys/alpha.verifier').unlink()
   with self.assertRaises(RuntimeError):self.prepare()

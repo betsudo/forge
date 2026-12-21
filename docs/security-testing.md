@@ -19,7 +19,7 @@ Use disposable local Miniflare D1/R2 and synthetic GitHub identities/signers fir
 | Priority | Scenario | Required outcome |
 | --- | --- | --- |
 | P0 | Two tenants, orphan/revoked/expired keys, mixed cookie/bearer, session rotation, CSRF/Origin, one-use OAuth state | No foreign data access, mutation or credential minting; live authority at mutation boundaries |
-| P0 | Last membership slot and storage allowance, same/different-ID races, legacy route, interrupted uploads, old snapshots/drafts | At most15 members; atomic3GB reservations; no double charge, unsafe refund or R2 write before admission |
+| P0 | Last membership slot and storage allowance, same/different-ID races, legacy route, interrupted uploads, old snapshots/drafts | At most15 members; atomic50GB reservations; no double charge, unsafe refund or R2 write before admission |
 | P0 | Altered signed metadata, wrong GitHub signer, switched file bytes/receipts, incomplete commit, snapshot alias races | No visible incomplete publication or immutable overwrite |
 | P1 | Traversal/encoded paths, duplicate JSON, chunked/oversized bodies, disconnects, lost responses | Bounded refusal and safe retained uncertainty, no traversal or automatic mutation retry |
 | P1 | SDK GET/HEAD/OPTIONS, CORS/cache, manifest pin and both supported versions | Public credential-free exact bytes, no challenge HTML, correct snapshot versus immutable caching |

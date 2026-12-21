@@ -1,5 +1,5 @@
 // Logical retained artifact capacity, not physical R2 or transfer billing.
-export const ACCOUNT_STORAGE_LIMIT=3_000_000_000;
+export const ACCOUNT_STORAGE_LIMIT=50_000_000_000;
 export class StorageError extends Error {
  constructor(status,code,details={}){super(code);this.status=status;this.details=details;}
 }

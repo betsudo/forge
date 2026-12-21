@@ -40,7 +40,7 @@ inputs:
   package-url:
     description: Optional existing npmjs.com or GitHub Packages public URL claim.
   timeout:
-    description: Finite total Action deadline in seconds (maximum 3600).
+    description: Finite total Action deadline in seconds (maximum 86400).
     default: "600"
 outputs:
   publication-id:

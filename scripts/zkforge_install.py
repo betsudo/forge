@@ -20,7 +20,7 @@ import tempfile
 import urllib.parse
 import urllib.request
 
-VERSION = "2026.12.21-beta.1"
+VERSION = "2026.12.21-beta.2"
 PRIMARY = "68177A52E5E37FDCF31DAEF04BEFC05538080D6E"
 REPOSITORY = "betsudo/forge"
 FILES = ("zkforge.py", "scripts/forge_client.py", "scripts/forge_publications.py",

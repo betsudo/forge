@@ -18,7 +18,7 @@ Apps and proof servers read published artifacts without Forge credentials.
 | Plan security verification | [Security testing](security-testing.md) |
 | Inspect current and historical work | [Progress](PROGRESS.md), [roadmap](planning/roadmap.md) |
 
-The preview has15 total account memberships and3GB of retained logical inventory
+The preview has15 total account memberships and50GB of retained logical inventory
 per account; billing is disabled. Generation stays in the user's existing local
 or CI toolchain. Development uses pinned Nix tools through `./bootstrap.sh`;
 the publishing Python client does not require bootstrap. Dated local-MVP and

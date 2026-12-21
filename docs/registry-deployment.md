@@ -130,4 +130,32 @@ Before deploying the quota-capable Worker for the first time, an authorized oper
 
 The effective usage view includes reservations plus validated historical contract inventories and legacy four-member receipts without reservations, including rows inserted by an older Worker after migration. New signed drafts and legacy sets reserve capacity before R2 writes. Reservation and new draft creation commit in one transaction. Retry/adoption of an exact already-counted identity adds no bytes. Invalid accounting fails closed with503; quota exhaustion returns413 `storage_quota_exceeded` with used, available, requested and limit bytes. `GET /v1/storage` is authenticated and account-scoped.
 
-The account quota is3,000,000,000 logical artifact bytes, including incomplete drafts and all retained snapshot revisions. Descriptor/signature/database metadata and historical unattributable R2 orphan overhead are excluded; it is not a physical-bucket or request-spending ceiling. No failure, logout, key revocation or snapshot advance automatically refunds space. Existing overquota users retain read/sign-in access. New identities are refused. Existing per-request/file/manifest limits remain until a separately qualified streaming/multipart design exists.
+The current account quota is50,000,000,000 logical artifact bytes, including incomplete drafts and all retained snapshot revisions. Descriptor/signature/database metadata and historical unattributable R2 orphan overhead are excluded; it is not a physical-bucket or request-spending ceiling. No failure, logout, key revocation or snapshot advance automatically refunds space. Existing overquota users retain read/sign-in access. New identities are refused. Large publications use8MiB authenticated parts,512MiB/file,32GiB/bundle and1,024files, with2MiB compiler JSON and128KiB signed metadata bounds.
+
+
+### Large-publication schema transition (#123)
+
+Before deploying the multipart-capable Worker, apply the reviewed migration
+`integration/cloudflare/migrations/0001_large_publications.sql` using the existing
+operator Cloudflare profile and the exact configured database ID. For this cf
+project, run from `integration/cloudflare` in its pinned toolchain:
+
+```sh
+cf d1 migrations list 516b79cc-0891-457b-8a52-ea1bb200034c --dir ./migrations
+cf d1 migrations apply 516b79cc-0891-457b-8a52-ea1bb200034c --dir ./migrations
+```
+
+These cf migration commands target the remote database by default. Capture the
+existing schema/table counts and recovery bookmark first, then verify the two
+new upload tables and updated view; preserve all existing data. Migration files
+are transactional and recorded by the provider. CI still does not silently apply
+arbitrary database migrations. The old quota-schema.sql is historical setup;
+reapplying CREATE VIEW IF NOT EXISTS alone cannot update its256/32MiB assumptions.
+
+The default allowance is50GB for every account; there is no owner-ID override.
+Logical reservations include retained drafts and snapshots. Multipart staging has
+an additional four-active-session bound per account (at most512MiB each), plus a
+4,096-session history bound. Ready staging cleanup debt still counts against
+active admission. An uncertain empty R2 create can leave an empty provider MPU;
+its recorded unique prefix is for explicit operator/lifecycle reconciliation.
+No failure or abort deletes final objects or refunds logical reservations.

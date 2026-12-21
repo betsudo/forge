@@ -83,7 +83,7 @@ def _validate_metadata(value, publisher):
         if source_package is not None and (not _exact(source_package, {"manifest_path", "manifest_sha256"}) or source_package.get("manifest_path") != forge_sources.MANIFEST or not SHA.fullmatch(str(source_package.get("manifest_sha256", "")))):
             raise RuntimeError("invalid signed source package")
     files = value.get("files")
-    if not isinstance(files, list) or not 1 <= len(files) <= 256:
+    if not isinstance(files, list) or not 1 <= len(files) <= publications.MAX_FILES:
         raise RuntimeError("invalid signed file inventory")
     mapped, previous, total = {}, "", 0
     roots = {"compiler", "contract", "keys", "zkir"} | ({"sources"} if v2 and value.get("source_package") else set())
@@ -179,7 +179,7 @@ def load_signed(client_module, publications_module, root, metadata_path, signatu
         raise RuntimeError("detached publication signature must be ASCII armor")
     manifest_raw = publications_module.read_bundle_file(client_module, root, "compiler/contract-manifest.json")
     info_raw = publications_module.read_bundle_file(client_module, root, "compiler/contract-info.json")
-    if len(manifest_raw) > publications_module.MAX_META or len(info_raw) > publications_module.MAX_META:
+    if len(manifest_raw) > publications_module.MAX_COMPILER_JSON or len(info_raw) > publications_module.MAX_COMPILER_JSON:
         raise RuntimeError("compiler metadata exceeds publication bound")
     _validate_compiler(metadata, files, manifest_raw, info_raw)
     source_raw = publications_module.read_bundle_file(client_module, root, forge_sources.MANIFEST) if metadata.get("source_package") else None
@@ -187,9 +187,7 @@ def load_signed(client_module, publications_module, root, metadata_path, signatu
         raise RuntimeError("source manifest exceeds publication bound")
     _validate_sources(metadata, source_raw, files)
     for path, expected in files.items():
-        data = publications_module.read_bundle_file(client_module, root, path)
-        if len(data) != expected["bytes"] or hashlib.sha256(data).hexdigest() != expected["sha256"]:
-            raise RuntimeError("prepared tree differs from signed inventory: " + path)
+        data = publications_module.verify_bundle_file(client_module, root, path, expected)
         if path.startswith("sources/") and client_module.TOKEN_RE.search(data.decode("utf-8", errors="ignore")):
             raise RuntimeError("signed source package contains a Forge credential")
         if path.endswith(".zkir"):

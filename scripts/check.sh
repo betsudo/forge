@@ -52,3 +52,5 @@ actionlint docs/examples/publish-contract.yml
 # Signed standalone publishing-client distribution (no native generation).
 python3 scripts/render-zkforge-installer.py --check
 python3 scripts/check-zkforge-installer.py
+
+python3 scripts/check-publication-migration.py

@@ -15,7 +15,10 @@ up to24hours. The installed client and customer Action share transport behavior.
 D1 sessions bind account,publication,path,expectedSHA/bytes,random staging key and
 server-created R2 upload ID. Parts bind index,SHA/bytes and returned ETag. Bound
 active sessions/staged bytes and history; logical storage reserves before R2.
-Identical part retries are safe, changed content conflicts. Atomic completion
+Confirmed identical part retries are safe; a pending remote outcome is not
+redispatched because opaque provider ETags can change. Explicit abort/restart can
+recover that file while retaining confirmed completed files. Changed content
+conflicts. Atomic completion
 admission requires every contiguous part receipt and current publish authority.
 Already dispatched identical part writes are not fenced by this SQL transition.
 
@@ -25,7 +28,11 @@ SHA/length and pin actual version/ETag before admitting the existing file receip
 Ambiguous outcomes remain pending/reconcilable, never published success. Explicit
 abort/cleanup touches recorded staging only, never final files or reservations.
 Revocation is checked at operation/part/completion/receipt/commit boundaries;
-inflight R2 operations are not retroactively cancelled.
+inflight R2 operations are not retroactively cancelled. An ambiguous empty remote
+create can leave a zero-data MPU for operator/provider lifecycle cleanup; no part
+can be admitted before its upload ID is persisted. Abort of an in-flight complete
+can leave verified private final bytes, but cannot admit a receipt/publication;
+final immutable objects and quota reservations are never deleted by abort.
 
 Public large reads validate immutable receipt+R2version/ETag/size then stream the
 object; SDK default original-manifest verification remains enabled. This is
@@ -35,7 +42,7 @@ full-byte verification. Raise no zone body/memory limit and add no paid product.
 
 An explicit repeatable D1 migration adds sessions/parts and replaces the historical
 usage view's hardcoded limits. Apply/read back before main deployment; no data
-deletion or silent CI migration. The25GB default applies to every account and is consistently used by atomic
+deletion or silent CI migration. The50GB default applies to every account and is consistently used by atomic
 SQL reservation, API, account display and admin reporting. No owner-ID special case.
 
 Cloudflare constraints: [request/memory limits](https://developers.cloudflare.com/workers/platform/limits/),

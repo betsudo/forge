@@ -22,7 +22,7 @@ The page exposes no raw metadata, signatures, receipts or credential hashes.
 malformed configuration disables admin access without affecting ordinary Forge
 pages. It does not fall back to a username, first member or `OWNER_GITHUB_ID`;
 the latter retains its existing legacy publication authority. Publication
-ownership, the15-account preview,3GB account allowance and disabled billing stay
+ownership, the15-account preview,50GB account allowance and disabled billing stay
 unchanged. An administrator's ordinary requests follow the normal account rules.
 
 Every admin page and `GET /v1/admin/overview` requires a current browser session

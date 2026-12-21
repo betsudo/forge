@@ -143,7 +143,7 @@ def server_url(value):
 def positive_timeout(value):
     try: result = float(value)
     except ValueError: raise argparse.ArgumentTypeError("timeout must be a number") from None
-    if not 0 < result <= 3600 or result != result: raise argparse.ArgumentTypeError("timeout must be greater than 0 and at most 3600 seconds")
+    if not 0 < result <= 86400 or result != result: raise argparse.ArgumentTypeError("timeout must be greater than 0 and at most 86400 seconds")
     return result
 
 
@@ -182,7 +182,8 @@ def _open(server, key, path, method="GET", body=None, headers=None, timeout=30):
     url = server + "/" + path.lstrip("/")
     request = urllib.request.Request(url, data=body, method=method, headers={"Authorization": "Bearer " + key, "User-Agent": "zkforge-cli/1", **(headers or {})})
     try:
-        response = OPENER.open(request, timeout=min(timeout, 30)); _check_headers(response); return response
+        cap = 120 if method == "POST" and (path.endswith("/complete") or path.endswith("/commit")) else 30
+        response = OPENER.open(request, timeout=min(timeout, cap)); _check_headers(response); return response
     except urllib.error.HTTPError as error:
         if 300 <= error.code < 400:
             error.close(); raise RuntimeError(f"server redirect rejected ({error.code})") from None
@@ -534,6 +535,8 @@ def main(argv=None):
     pub.add_argument("--package-url")
     pub.add_argument("--repository"); pub.add_argument("--revision"); pub.add_argument("--signing-key")
     sub.add_parser("publications")
+    abort_upload = sub.add_parser("abort-upload", help="abort an owned incomplete contract upload; retain final objects and quota reservations")
+    abort_upload.add_argument("publication_id"); abort_upload.add_argument("upload_id")
     sub.add_parser("catalog")
     statp = sub.add_parser("status"); statp.add_argument("job_id")
     meta = sub.add_parser("metadata"); meta.add_argument("source_id")
@@ -553,6 +556,10 @@ def main(argv=None):
         elif args.command == "publications":
             result = request(server, key, "/v1/contracts", timeout=args.timeout)
             if not isinstance(result.get("publications"), list) or len(result["publications"])>50: raise RuntimeError("invalid publication catalog")
+        elif args.command == "abort-upload":
+            if not _sha(args.publication_id) or not re.fullmatch(r"[0-9a-f]{32}", args.upload_id): parser.error("provide a publication SHA-256 and its 32-character upload ID")
+            result = request(server, key, f"/v1/contracts/{args.publication_id}/uploads/{args.upload_id}/abort", "POST", b"", {"Content-Length": "0"}, args.timeout)
+            if result != {"schema": 1, "id": args.upload_id, "state": "aborted", "reservations_retained": True}: raise RuntimeError("invalid upload abort receipt; inspect owned state before retrying")
         elif args.command == "catalog":
             value = request(server, key, "/v1/sets", timeout=args.timeout)
             if not isinstance(value.get("sets"), list) or len(value["sets"]) > 50: raise RuntimeError("server returned invalid catalog")

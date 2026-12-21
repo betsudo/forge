@@ -60,8 +60,11 @@ actual detached signature and its current GitHub registration before admission
 and public commit. Repository/revision are optional publisher claims, not a
 verified build attestation. A revision requires its repository and a full hash.
 
-Files are limited to32MiB each,256MiB total and256 declared files. Metadata is
-limited to128KiB. Supported source versions are JSON3.0 and3.1. Publication is
+Files are limited to512MiB each,32GiB per bundle and1,024 declared files. Every
+bundle must also fit the account’s remaining50GB (50,000,000,000 bytes) allowance.
+Compiler manifest/info and ZKIR JSON are capped at2MiB each; signed publication
+and optional source metadata remain128KiB. Large binary files use authenticated
+8MiB parts and bounded-memory validation/transport. Supported source versions are JSON3.0 and3.1. Publication is
 staged privately; missing, changed or invalid files prevent public commit.
 Repeating the exact signed metadata resumes the same content-addressed draft.
 CLI failures never automatically repeat a publishing request. Use `--timeout`
@@ -219,3 +222,44 @@ Invitations apply to complete contract publishing. The predecessor per-circuit
 its legacy artifact-set primary key is global. Invited publishers use
 `--from-compiler`; this restriction is checked before any R2 write. Existing
 legacy sets and the original owner's access remain unchanged.
+
+
+## Large bundles and interrupted transfers
+
+Use the contract root containing `compiler/`, `contract/`, `keys/` and `zkir/`:
+`managed/<contract>`, rather than the parent `managed/`. The CLI suggests complete
+child roots but never selects one silently. Missing directories/files, symlinks,
+oversized metadata and actual hash mismatches are reported separately.
+
+For a large upload, select a realistic finite total deadline, for example
+`zkforge --timeout 14400 publish ...`. The maximum is86,400 seconds; the default
+remains30 seconds, and each individual network request remains bounded. Uploading
+16GB may take longer than ten minutes. The GitHub Action's job/runner deadline is
+separate and must leave enough time for its configured client deadline.
+
+Large binary files are hashed/read incrementally and sent in8MiB parts. Rerunning
+the same publication explicitly resumes confirmed parts and completed files;
+there is no automatic POST retry. If a part has an unknown remote outcome, the
+server refuses redispatch rather than risk a stale opaque ETag. Inspect the
+printed publication/upload IDs and explicitly abort that owned incomplete file:
+
+```sh
+zkforge abort-upload PUBLICATION_SHA256 UPLOAD_ID
+```
+
+Then rerun publish. Aborting stops future admission and cleans recorded staging
+only; an already-dispatched operation may still finish privately. Final immutable
+objects and quota reservations are retained. A failed cleanup remains visible and
+can be retried with the same abort command. A completed file cannot be aborted.
+
+Large public files are streamed after checking their verified-at-upload receipt
+and current R2 version/ETag/size. Default SDK compiler-manifest integrity checks
+stay enabled; the service does not buffer/hash an entire large key before each
+GET. GET/HEAD and bounded single byte ranges are supported. App/proof-server SDKs
+may still hold a whole key in their own memory; server streaming does not remove
+consumer-side memory requirements.
+
+If generated index.js is missing its exact source-map footer, the CLI can identify
+that case by the original manifest hash, but refuses to rewrite files or weaken
+integrity. Restore/rebuild the generated output before publishing; do not edit the
+compiler manifest to conceal the mismatch.

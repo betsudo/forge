@@ -9,7 +9,7 @@ Use existing Workers/D1/R2:8MiB authenticated parts, durable owned upload state,
 verified immutable promotion, streamed public reads, bounded-memory Python
 preflight/upload, accurate quota and actionable input diagnostics. Raise finite
 limits to512MiB/file,32GiB/bundle,1024files and2MiB/compiler JSON. Publication and
-source metadata remain128KiB. Owner clarification:25GB is the default allowance for every account, replacing
+source metadata remain128KiB. Owner clarification:50GB is the default allowance for every account, replacing
 the previous3GB; the15-account preview remains. Bundles must fit remaining quota.
 
 The user remains the human publisher. Do not read their credentials, modify

@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {generateKey,readKey,readPrivateKey,readSignature,createMessage,sign,verify} from 'openpgp';
 import {Miniflare} from 'miniflare';
 import {handleContracts,listContracts} from '../contracts.mjs';
+import plainWorker from '../worker.mjs';
 const origin='https://zkir.download',owner='102033808',token='fk_0123456789ab_'+'a'.repeat(43),auth={authorization:'Bearer '+token};
 const sha=b=>createHash('sha256').update(b).digest('hex'),enc=s=>Buffer.from(s);
 const pair=await generateKey({type:'rsa',rsaBits:2048,userIDs:[{name:'Owner synthetic test'}],format:'armored'});
@@ -42,6 +43,94 @@ async function publication({version='1.0.0',name='example',description='Syntheti
 async function admit(f,p){const r=await f.fetch('/v1/contracts',{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify(p.payload)});return {response:r,value:await r.json()};}
 async function upload(f,p,skip){for(const [path,b]of p.files){if(path===skip)continue;const r=await f.fetch('/v1/contracts/'+p.id+'/files/'+path,{method:'PUT',headers:auth,body:b});assert.equal(r.status,200,JSON.stringify(await r.json()));}}
 async function commit(f,p){return f.fetch('/v1/contracts/'+p.id+'/commit',{method:'POST',headers:auth});}
+
+async function alteredPublication(path,raw){
+ const original=await publication(),files=original.files;files.set(path,raw);
+ const manifest=JSON.parse(files.get('compiler/contract-manifest.json'));const [dir,name]=path.split('/');manifest[dir][name]={type:'file',size:raw.length,hash:sha(raw)};files.set('compiler/contract-manifest.json',enc(JSON.stringify(manifest)));
+ return publication({files});
+}
+async function startUpload(f,p,path){
+ const response=await f.fetch('/v1/contracts/'+p.id+'/uploads',{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify({path})});const state=await response.json();assert.equal(response.status,200,JSON.stringify(state));return state;
+}
+async function partUpload(f,p,state,number,raw,headers={}){return f.fetch('/v1/contracts/'+p.id+'/uploads/'+state.id+'/parts/'+number,{method:'PUT',headers:{...auth,'x-forge-sha256':sha(raw),...headers},body:raw});}
+async function finishUpload(f,p,state){return f.fetch('/v1/contracts/'+p.id+'/uploads/'+state.id+'/complete',{method:'POST',headers:auth});}
+
+test('compiler JSON accepts two MiB independently while publication metadata stays small',async()=>{
+ const f=await fixture();try{
+  const base={'compiler-version':'0.37.0','runtime-version':'0.22.0',circuits:[{name:'alpha',proof:true}],padding:''};const overhead=Buffer.byteLength(JSON.stringify(base));base.padding='x'.repeat(2*1024*1024-overhead);
+  const raw=enc(JSON.stringify(base));assert.equal(raw.length,2*1024*1024);const p=await alteredPublication('compiler/contract-info.json',raw);assert.equal((await admit(f,p)).response.status,201);
+  const over=await alteredPublication('compiler/contract-info.json',Buffer.concat([raw,enc(' ')]));assert.equal((await admit(f,over)).response.status,400);
+  const oversized={...p,payload:{...p.payload,publication_b64:Buffer.alloc(128*1024+1,32).toString('base64')}};assert.equal((await admit(f,oversized)).response.status,400);
+ }finally{await f.mf.dispose();}
+});
+test('multipart verifies large file, preserves replay, streams full/range/HEAD and refuses replaced versions',async()=>{
+ const f=await fixture();try{
+  const path='keys/alpha.prover',raw=Buffer.alloc(33*1024*1024+123,73),p=await alteredPublication(path,raw);assert.equal((await admit(f,p)).response.status,201);
+  let state=await startUpload(f,p,path);assert.equal(state.state,'open');assert.ok(!Object.hasOwn(state,'upload_id'));assert.ok(!Object.hasOwn(state,'staging_key'));
+  assert.equal((await finishUpload(f,p,state)).status,409);
+  for(let offset=0,number=1;offset<raw.length;offset+=8*1024*1024,number++){
+   const block=raw.subarray(offset,offset+8*1024*1024),response=await partUpload(f,p,state,number,block);assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
+   if(number===1){assert.equal((await partUpload(f,p,state,1,block)).status,200);const changed=Buffer.from(block);changed[0]^=1;assert.equal((await partUpload(f,p,state,1,changed)).status,409);}
+  }
+  state=await startUpload(f,p,path);assert.equal(state.parts.length,5);
+  const completed=await finishUpload(f,p,state);assert.equal(completed.status,200,JSON.stringify(await completed.clone().json()));assert.deepEqual(await completed.json(),{path,sha256:sha(raw),bytes:raw.length});
+  assert.equal((await finishUpload(f,p,state)).status,200);assert.equal((await startUpload(f,p,path)).state,'ready');
+  for(const [name,data]of p.files)if(name!==path){const r=await f.fetch('/v1/contracts/'+p.id+'/files/'+name,{method:'PUT',headers:auth,body:data});assert.equal(r.status,200);}
+  assert.equal((await commit(f,p)).status,201);
+  const base='/p/'+p.id+'/'+path,head=await f.fetch(base,{method:'HEAD'});assert.equal(head.status,200);assert.equal(head.headers.get('content-length'),String(raw.length));assert.equal(await head.text(),'');
+  const partial=await f.fetch(base,{headers:{range:'bytes=123-456'}});assert.equal(partial.status,206);assert.equal(partial.headers.get('content-range'),`bytes 123-456/${raw.length}`);assert.deepEqual(Buffer.from(await partial.arrayBuffer()),raw.subarray(123,457));
+  assert.equal((await f.fetch(base,{headers:{range:'bytes=99999999999-'}})).status,416);
+  const full=await f.fetch(base);assert.equal(full.status,200);assert.equal(sha(Buffer.from(await full.arrayBuffer())),sha(raw));assert.equal(full.headers.get('etag'),'"'+sha(raw)+'"');
+  const session=await f.db.prepare('SELECT * FROM contract_upload_sessions WHERE id=?').bind(state.id).first();assert.equal(session.cleanup_pending,0);assert.equal(await f.bucket.head(session.staging_key),null);
+  await f.bucket.put('contract-publications/'+p.id+'/'+path,raw);assert.equal((await f.fetch(base)).status,503);
+ }finally{await f.mf.dispose();}
+});
+test('multipart authority, corruption, active staging bounds and abort never expose incomplete files',async()=>{
+ const f=await fixture();try{
+  const raw=Buffer.alloc(17*1024*1024+1,75),path='keys/alpha.prover',p=await alteredPublication(path,raw);await admit(f,p);const state=await startUpload(f,p,path);
+  const first=raw.subarray(0,8*1024*1024);assert.equal((await partUpload(f,p,state,1,first.subarray(1))).status,400);
+  const wrong=Buffer.from(first);wrong[0]^=1;assert.equal((await partUpload(f,p,state,1,wrong)).status,200);
+  for(let offset=8*1024*1024,n=2;offset<raw.length;offset+=8*1024*1024,n++)assert.equal((await partUpload(f,p,state,n,raw.subarray(offset,offset+8*1024*1024))).status,200);
+  assert.notEqual((await finishUpload(f,p,state)).status,200);assert.equal(await f.bucket.head('contract-publications/'+p.id+'/'+path),null);assert.equal((await f.fetch('/p/'+p.id+'/'+path)).status,404);
+  await f.db.prepare('UPDATE api_keys SET revoked_at=?').bind(Date.now()).run();assert.equal((await finishUpload(f,p,state)).status,401);
+  await f.db.prepare('UPDATE api_keys SET revoked_at=NULL').run();const abort=await f.fetch('/v1/contracts/'+p.id+'/uploads/'+state.id+'/abort',{method:'POST',headers:auth});assert.equal(abort.status,200);
+  assert.equal((await f.db.prepare('SELECT count(*) n FROM storage_reservations WHERE object_id=?').bind(p.id).first()).n,1);assert.equal(await f.bucket.head('contract-publications/'+p.id+'/'+path),null);
+  assert.notEqual((await startUpload(f,p,path)).id,state.id);
+ }finally{await f.mf.dispose();}
+});
+test('multipart session isolation, finite active admission and concurrent identical part identity',async()=>{
+ const f=await fixture();try{
+  const raw=Buffer.alloc(17*1024*1024+1,76),path='keys/alpha.prover',p=await alteredPublication(path,raw);await admit(f,p);const state=await startUpload(f,p,path);
+  const other='828504',foreign='fk_'+'b'.repeat(12)+'_'+'c'.repeat(43),foreignAuth={authorization:'Bearer '+foreign};
+  await f.db.prepare('INSERT INTO accounts VALUES(?,?,?)').bind(other,'Other',Date.now()).run();await f.db.prepare('INSERT INTO api_keys VALUES(?,?,?,?,?,?,NULL,?)').bind('b'.repeat(12),other,sha(foreign),'Other','publish status',Date.now()+3600000,Date.now()).run();
+  const foreignUsage=await(await f.fetch('/v1/storage',{headers:foreignAuth})).json();assert.equal(foreignUsage.limit_bytes,50_000_000_000);assert.equal(foreignUsage.used_bytes,0);
+  const base='/v1/contracts/'+p.id+'/uploads/'+state.id;
+  for(const [method,suffix]of [['GET',''],['POST','/abort'],['PUT','/parts/1']])assert.equal((await f.fetch(base+suffix,{method,headers:foreignAuth,body:method==='GET'?undefined:enc('foreign')})).status,404);
+  assert.equal((await f.db.prepare('SELECT count(*) n FROM contract_upload_parts').first()).n,0);
+  const first=raw.subarray(0,8*1024*1024),responses=await Promise.all([partUpload(f,p,state,1,first),partUpload(f,p,state,1,first)]);assert.ok(responses.some(r=>r.status===200));assert.ok(responses.every(r=>[200,409].includes(r.status)));
+  for(let offset=8*1024*1024,n=2;offset<raw.length;offset+=8*1024*1024,n++)assert.equal((await partUpload(f,p,state,n,raw.subarray(offset,offset+8*1024*1024))).status,200);
+  assert.equal((await finishUpload(f,p,state)).status,200);assert.equal((await f.fetch(base+'/abort',{method:'POST',headers:auth})).status,409);
+  for(let i=0;i<4;i++){
+   const next=await publication({name:'staging-'+i,files:p.files});await admit(f,next);await startUpload(f,next,path);
+  }
+  const last=await publication({name:'staging-limit',files:p.files});await admit(f,last);const refused=await f.fetch('/v1/contracts/'+last.id+'/uploads',{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify({path})});assert.equal(refused.status,429);assert.equal((await refused.json()).error,'upload_session_limit');
+ }finally{await f.mf.dispose();}
+});
+test('multipart SQL admission cannot dispatch after key revocation during part or complete admission',{timeout:20000},async()=>{
+ for(const phase of ['part','complete']){
+  const f=await fixture();let resume;try{
+   const raw=Buffer.alloc(17*1024*1024+1,77),path='keys/alpha.prover',p=await alteredPublication(path,raw);await admit(f,p);const state=await startUpload(f,p,path);
+   if(phase==='complete')for(let offset=0,n=1;offset<raw.length;offset+=8*1024*1024,n++)assert.equal((await partUpload(f,p,state,n,raw.subarray(offset,offset+8*1024*1024))).status,200);
+   let entered;const atSQL=new Promise(r=>entered=r),continueSQL=new Promise(r=>resume=r);const pattern=phase==='part'?/^INSERT INTO contract_upload_parts/:/^UPDATE contract_upload_sessions SET state='completing'/;
+   const wrap=(statement,sql)=>new Proxy(statement,{get(target,key){if(key==='bind')return(...args)=>wrap(target.bind(...args),sql);if(key==='run'&&pattern.test(sql))return async()=>{entered();await continueSQL;return target.run();};const value=target[key];return typeof value==='function'?value.bind(target):value;}});
+   let dispatched=0;const bucket=new Proxy(f.bucket,{get(target,key){if(key==='resumeMultipartUpload')return()=>{dispatched++;throw Error('must not dispatch after denied admission');};const value=target[key];return typeof value==='function'?value.bind(target):value;}});
+   const env={DB:{prepare(sql){return wrap(f.db.prepare(sql),sql);}},ARTIFACTS:bucket,EXTERNAL_ORIGIN:origin,OWNER_GITHUB_ID:owner,GITHUB_CLIENT_ID:'synthetic',GITHUB_CLIENT_SECRET:'synthetic',SERVER_SECRET:'synthetic-server-secret-'.repeat(3)};
+   const body=phase==='part'?raw.subarray(0,8*1024*1024):undefined,suffix=phase==='part'?'/parts/1':'/complete';
+   const pending=plainWorker.fetch(new Request(origin+'/v1/contracts/'+p.id+'/uploads/'+state.id+suffix,{method:phase==='part'?'PUT':'POST',headers:{...auth,...(body?{'x-forge-sha256':sha(body)}:{})},body}),env);
+   await Promise.race([atSQL,pending.then(async response=>{throw Error('request finished before '+phase+' SQL barrier: '+response.status+' '+await response.text());})]);await f.db.prepare('UPDATE api_keys SET revoked_at=?').bind(Date.now()).run();resume();const response=await pending;assert.equal(response.status,401);assert.equal(dispatched,0);assert.equal(await f.bucket.head('contract-publications/'+p.id+'/'+path),null);
+  }finally{resume?.();await f.mf.dispose();}
+ }
+});
 
 test('GPG registration and account binding are required; bad signatures and duplicate JSON refuse admission',async()=>{
  const f=await fixture();try{
@@ -182,22 +271,22 @@ test('package-only v2 and artifact-only v1 retain SDK inventories; invalid packa
 
 test('quota reserves before R2, exact boundary is idempotent and distinct over-cap drafts are refused',async()=>{
  const f=await fixture();try{
-  const p=await publication(),size=p.meta.files.reduce((n,x)=>n+x.bytes,0),fill=3_000_000_000-size;
+  const p=await publication(),size=p.meta.files.reduce((n,x)=>n+x.bytes,0),fill=50_000_000_000-size;
   await f.db.prepare('INSERT INTO storage_reservations VALUES(?,?,?,?,?,?)').bind('contract','a'.repeat(64),owner,'a'.repeat(64),fill,1).run();
   const first=await admit(f,p);assert.equal(first.response.status,201,JSON.stringify(first.value));
-  const usage=await(await f.fetch('/v1/storage',{headers:auth})).json();assert.deepEqual(usage,{schema:1,used_bytes:3_000_000_000,limit_bytes:3_000_000_000,available_bytes:0,metric:'retained-artifact-inventory-bytes'});
+  const usage=await(await f.fetch('/v1/storage',{headers:auth})).json();assert.deepEqual(usage,{schema:1,used_bytes:50_000_000_000,limit_bytes:50_000_000_000,available_bytes:0,metric:'retained-artifact-inventory-bytes'});
   assert.equal((await admit(f,p)).response.status,200);assert.equal((await f.db.prepare('SELECT count(*) n FROM storage_reservations').first()).n,2);
   const other=await publication({name:'too-large'}),before=(await f.bucket.list()).objects.map(x=>[x.key,x.size,x.etag]);const denied=await admit(f,other);assert.equal(denied.response.status,413);assert.equal(denied.value.error,'storage_quota_exceeded');assert.equal(denied.value.available_bytes,0);assert.equal(denied.value.requested_bytes,other.meta.files.reduce((n,x)=>n+x.bytes,0));assert.deepEqual((await f.bucket.list()).objects.map(x=>[x.key,x.size,x.etag]),before);
-  await upload(f,p);assert.equal((await commit(f,p)).status,201);assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,3_000_000_000);
+  await upload(f,p);assert.equal((await commit(f,p)).status,201);assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,50_000_000_000);
   await f.db.prepare('UPDATE api_keys SET revoked_at=1').run();assert.equal((await admit(f,p)).response.status,401);assert.equal((await f.fetch('/v1/storage',{headers:auth})).status,401);
  }finally{await f.mf.dispose();}
 });
 test('concurrent distinct drafts cannot exceed the last capacity; failed upload keeps reservation',async()=>{
  const f=await fixture();try{
   const a=await publication({name:'race-a'}),b=await publication({name:'race-b'}),size=a.meta.files.reduce((n,x)=>n+x.bytes,0);assert.equal(size,b.meta.files.reduce((n,x)=>n+x.bytes,0));
-  await f.db.prepare('INSERT INTO storage_reservations VALUES(?,?,?,?,?,?)').bind('contract','b'.repeat(64),owner,'b'.repeat(64),3_000_000_000-size,1).run();
+  await f.db.prepare('INSERT INTO storage_reservations VALUES(?,?,?,?,?,?)').bind('contract','b'.repeat(64),owner,'b'.repeat(64),50_000_000_000-size,1).run();
   const raced=await Promise.all([admit(f,a),admit(f,b)]);assert.deepEqual(raced.map(r=>r.response.status).sort(),[201,413]);
-  const admitted=raced[0].response.status===201?a:b,usage=await(await f.fetch('/v1/storage',{headers:auth})).json();assert.equal(usage.used_bytes,3_000_000_000);
+  const admitted=raced[0].response.status===201?a:b,usage=await(await f.fetch('/v1/storage',{headers:auth})).json();assert.equal(usage.used_bytes,50_000_000_000);
   const failed=await f.fetch('/v1/contracts/'+admitted.id+'/files/keys/alpha.prover',{method:'PUT',headers:auth,body:'wrong'});assert.equal(failed.status,400);assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,usage.used_bytes);
  }finally{await f.mf.dispose();}
 });
@@ -210,7 +299,7 @@ test('historical fallback survives repeated migration and late rows, snapshots c
   for(let i=0;i<2;i++)for(const sql of(await fs.readFile(new URL('../quota-schema.sql',import.meta.url),'utf8')).split(';').map(s=>s.trim()).filter(Boolean))await f.db.prepare(sql).run();
   assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,expected);
   // Adoption is a replacement, not a second charge, including historical above-cap usage.
-  await f.db.prepare('INSERT INTO storage_reservations VALUES(?,?,?,?,?,?)').bind('contract','c'.repeat(64),owner,'c'.repeat(64),3_000_000_000,1).run();assert.equal((await admit(f,p)).response.status,200);assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,expected+3_000_000_000);
+  await f.db.prepare('INSERT INTO storage_reservations VALUES(?,?,?,?,?,?)').bind('contract','c'.repeat(64),owner,'c'.repeat(64),50_000_000_000,1).run();assert.equal((await admit(f,p)).response.status,200);assert.equal((await(await f.fetch('/v1/storage',{headers:auth})).json()).used_bytes,expected+50_000_000_000);
   const bad={...q.meta,files:[{path:'keys/a',bytes:'999',sha256:'f'.repeat(64)}]};await f.db.prepare('UPDATE contract_publications SET metadata=? WHERE id=?').bind(JSON.stringify(bad),q.id).run();const r=await f.fetch('/v1/storage',{headers:auth});assert.equal(r.status,503);assert.equal((await r.json()).error,'storage_accounting_unavailable');
   assert.equal((await admit(f,await publication({name:'fail-closed'}))).response.status,503);
  }finally{await f.mf.dispose();}

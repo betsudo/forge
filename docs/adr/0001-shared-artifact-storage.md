@@ -58,7 +58,7 @@ share bytes; different files remain separate.
 ### Quotas and measurements
 
 Keep current per-account retained **logical** inventory accounting initially.
-Drafts and retained snapshot revisions still count toward3GB. Report physical
+Drafts and retained snapshot revisions still count toward50GB. Report physical
 unique payload bytes, staging/old-copy overhead and logical inventory separately.
 Sharing bytes does not silently grant free quota or change pricing.
 

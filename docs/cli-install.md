@@ -62,7 +62,7 @@ sh install-zkforge.sh
 ```
 
 The bootstrap downloads the fixed immutable GitHub release
-[`registry-cli-2026.12.21-beta.1`](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.21-beta.1).
+[`registry-cli-2026.12.21-beta.2`](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.21-beta.2).
 GPG verifies `SHA256SUMS.asc` in a fresh isolated verification home against the
 pinned primary fingerprint `68177A52E5E37FDCF31DAEF04BEFC05538080D6E`.
 Invalid, expired and revoked signature statuses are rejected. The script never
