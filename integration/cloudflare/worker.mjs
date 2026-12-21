@@ -1,3 +1,4 @@
+import {handleAdmin,isAdminSession,adminStyles,adminScript} from './admin.mjs';
 import {StorageError,reserveStorage,storageUsage} from './quota.mjs';
 import {landingStyles, landingScript} from './landing.mjs';
 import { handleContracts, listContracts } from './contracts.mjs';
@@ -121,7 +122,9 @@ async function handle(request,env){
  if(outcome!=='admitted')return admissionError(request,503,'signin_unavailable');
  return new Response(null,{status:303,headers:{location:'/', 'set-cookie':`forge_session=${token}; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800`}});
  }
+ const adminResponse=await handleAdmin(request,env,()=>account(request,env,'status'));if(adminResponse)return adminResponse;
  const who=await account(request,env,request.method==='POST'?'publish':'status');
+ const admin=isAdminSession(who,env);
  if(url.pathname==='/v1/billing'){
   if(!who)return problem(401,'unauthorized');
   if(request.method!=='GET')return problem(404,'billing_disabled');
@@ -132,9 +135,9 @@ async function handle(request,env){
  const contractResponse=await handleContracts(request,env,{who,authorize:()=>account(request,env,'publish')});if(contractResponse)return contractResponse;
  if(request.method==='GET'&&url.pathname==='/landing.css')return new Response(landingStyles,{headers:{'content-type':'text/css;charset=utf-8','cache-control':'no-store'}});
  if(request.method==='GET'&&url.pathname==='/landing.js')return new Response(landingScript,{headers:{'content-type':'text/javascript;charset=utf-8','cache-control':'no-store'}});
- if(request.method==='GET'&&url.pathname==='/style.css')return new Response(stylesheet+publicationStyles+themeStyles,{headers:{'content-type':'text/css;charset=utf-8','cache-control':'no-store'}});
- if(request.method==='GET'&&url.pathname==='/ui.js')return new Response(clientScript+themeScript,{headers:{'content-type':'text/javascript;charset=utf-8','cache-control':'no-store'}});
- if(request.method==='GET'&&(url.pathname==='/getting-started'||(url.pathname==='/'&&url.searchParams.get('view')==='guide')))return guidePage({csrf:who?.session?.csrf??null,origin});
+ if(request.method==='GET'&&url.pathname==='/style.css')return new Response(stylesheet+publicationStyles+adminStyles+themeStyles,{headers:{'content-type':'text/css;charset=utf-8','cache-control':'no-store'}});
+ if(request.method==='GET'&&url.pathname==='/ui.js')return new Response(clientScript+themeScript+adminScript,{headers:{'content-type':'text/javascript;charset=utf-8','cache-control':'no-store'}});
+ if(request.method==='GET'&&(url.pathname==='/getting-started'||(url.pathname==='/'&&url.searchParams.get('view')==='guide')))return guidePage({csrf:who?.session?.csrf??null,origin,admin});
  if(request.method==='GET'&&url.pathname==='/'){
  if(!who?.session)return welcomePage();
  const rows=(await stmt(env.DB,'SELECT id,name,selector,source_sha,created_at FROM publications WHERE account_id=? ORDER BY created_at DESC LIMIT 50',who.id).all()).results;
@@ -144,10 +147,10 @@ async function handle(request,env){
  SELECT id,label,expires_at,revoked_at,created_at,observed.now AS observed_at,0 AS active FROM api_keys,observed WHERE account_id=? AND NOT(revoked_at IS NULL AND expires_at>observed.now) ORDER BY created_at DESC,id LIMIT 20
  ) SELECT * FROM active UNION ALL SELECT * FROM history ORDER BY active DESC,created_at DESC,id`,who.id,who.id).all()).results;
  const csrf=who.session.csrf,view=url.searchParams.get('view');
- if(view==='keys')return keysPage({keys,csrf});
- if(view==='guide')return guidePage({csrf,origin});
+ if(view==='keys')return keysPage({keys,csrf,admin});
+ if(view==='guide')return guidePage({csrf,origin,admin});
  const query=(url.searchParams.get('q')||'').slice(0,100),selected=url.searchParams.get('profile'),profile=['3.0','3.1'].includes(selected)?selected:'';
- return publicationsPage({publications:await listContracts(env,who.id),csrf,query,profile,legacyCount:rows.length,storage:await storageUsage(env.DB,who.id)});
+ return publicationsPage({admin,publications:await listContracts(env,who.id),csrf,query,profile,legacyCount:rows.length,storage:await storageUsage(env.DB,who.id)});
  }
  if(request.method==='POST'&&(url.pathname.startsWith('/api/keys')||url.pathname==='/auth/logout')){
  if(request.headers.has('authorization'))return browserError(request,401,'session_required');
@@ -167,7 +170,7 @@ async function handle(request,env){
   const code=counts.total>=2000?'key_history_limit':counts.active>=20?'key_limit':'key_not_created';
   return browserError(request,code==='key_not_created'?409:429,code,{csrf:session.csrf});
  }
- return secretPage({token,csrf:session.csrf});
+ return secretPage({admin,token,csrf:session.csrf});
  }
  const match=/^\/api\/keys\/([0-9a-f]{12})\/revoke$/.exec(url.pathname);if(!match)return problem(404,'not_found');
  const result=await stmt(env.DB,`UPDATE api_keys SET revoked_at=${sqlNow} WHERE id=? AND account_id=? AND revoked_at IS NULL AND ${liveSession}`,match[1],who.id,session.token_hash,who.id,formCSRF).run();

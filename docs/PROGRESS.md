@@ -1,5 +1,29 @@
 # Progress
 
+## 2026-12-21 — explicit read-only administration candidate
+
+- Owner selected `yshyn-iohk` (`102033808`) as the administrator with an explicit
+  `/admin` switch. Dedicated canonical admin configuration grants a current
+  browser session read-only observations; any Authorization header, ordinary
+  account, forged role, stale session or missing configuration fails closed.
+- The SELECT-only D1 snapshot pins an actual account read before its observation
+  time, validates accounting and bounded safe rows, then rechecks the live session
+  outside that snapshot before disclosure. Friendly unavailable is distinct from
+  actual zero; no credential hashes, raw metadata or object URLs are exposed.
+- Ordinary publication ownership, preview15-account/3GB rules, billingOFF and
+  qualified crypto/backend/serialization pins are unchanged. The same UI shell
+  provides Admin/return navigation, themes, local table scrolling and browser-back
+  revalidation without adding administrative mutations.
+- Nine focused actual Worker/D1/DOM tests passed. The first broad registry command
+  refused missing compiled bundle prerequisites; after the required local build,
+  all70 selected registry tests passed (including the9 admin tests). Deployment
+  guards, profile/spec/policy/lint and exact-source independent review are separate
+  gates. The two fixture-dependent external artifact campaigns are not rerun.
+- This is source preparation, not a deployed/admin acceptance claim. Independent
+  review, protected-main CI, actual rollout and browser/layout checks remain open
+  tasks. Existing main CI/deployment is active; older dated credential-blocked and
+  first30-account notes below remain historical, not current configuration.
+
 ## 2026-12-17 — open GitHub preview source formatting closeout
 
 - Functional component `5c5f5a132eae9f845bcaf365af0a70df3e8883e5` is distinct from this containing documentation commit. Its actual local55Node/5guard/build/config/profile/policy checks and scoped Cloudflare/Root functional reviews are reused only because every runtime, UI, config, test, CLI, schema and dependency byte is unchanged. No fresh functional test or production authentication action is claimed.
