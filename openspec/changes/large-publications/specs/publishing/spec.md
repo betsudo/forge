@@ -33,9 +33,9 @@ with correct MIME/length/hash ETag/CORS and bounded single-range/HEAD behavior.
 stored version fails, and default SDK integrity is not disabled.
 
 ### Requirement: explicit capacity and migration
-Quota SHALL stay3GB by default, with closed explicit25GB operator overrides for
-the owner's two stable account IDs, and consistent atomic accounting/display.
+Quota SHALL default to25GB for every account with consistent atomic accounting
+and display; publication must also fit the account's remaining capacity.
 #### Scenario: deploy or quota exhaustion
 **WHEN** applying additive multipart schema or reserving capacity concurrently
 **THEN** historical data survives migration and replay, over-cap claims fail before
-staging, and invalid operator/accounting state is unavailable rather than zero.
+staging, and invalid accounting state is unavailable rather than zero.

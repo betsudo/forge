@@ -35,8 +35,8 @@ full-byte verification. Raise no zone body/memory limit and add no paid product.
 
 An explicit repeatable D1 migration adds sessions/parts and replaces the historical
 usage view's hardcoded limits. Apply/read back before main deployment; no data
-deletion or silent CI migration. Quota overrides are closed operator configuration,
-validated fail-closed and consistently used by SQL reservation and account display.
+deletion or silent CI migration. The25GB default applies to every account and is consistently used by atomic
+SQL reservation, API, account display and admin reporting. No owner-ID special case.
 
 Cloudflare constraints: [request/memory limits](https://developers.cloudflare.com/workers/platform/limits/),
 [multipart](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/),
