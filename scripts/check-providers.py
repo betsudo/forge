@@ -93,7 +93,8 @@ def main():
             'fixture_sha256':sha(PROJECT/'fixtures/provider.compact'),
             'harness_sha256':{str(p.relative_to(ROOT)):sha(p) for p in [Path(__file__).resolve(), PROJECT/'check.mjs']},
             'compiler_metadata_sha256':metadata, 'materialization':rows, 'provider_checks':result,
-            'scope':'real minimal Compact0.35.0 JSON3.1 fixture with official SDK5.0.0-rc.2; not full Passport/Compact integration, Linux, browser/TLS/CDN or production HTTP provider readiness',
+            'provider_versions':json.loads((PROJECT/'package.json').read_text())['dependencies'],
+            'scope':'real minimal Compact0.35.0 JSON3.1 fixture with the recorded pinned SDK providers; not full Passport/Compact integration, Linux, browser/TLS/CDN or production HTTP provider readiness',
             'owned_scratch_cleanup':'temporary stores, copied keys, preimages and proof inputs removed on exit'}
     with args.output.open('x') as stream:
         json.dump(receipt, stream, indent=2)
