@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -17,6 +18,10 @@ MAX_META=128*1024
 SLUG=re.compile(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?")
 SEMVER=re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?")
 FP=re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
+def child_environment(credential_env=None):
+ omitted={'FORGE_API_KEY',credential_env}
+ return {name:value for name,value in os.environ.items() if name not in omitted}
+
 def digest(raw):return hashlib.sha256(raw).hexdigest()
 def exact(value,keys):return isinstance(value,dict) and set(value)==set(keys) and len(value)==len(keys)
 def parse(raw):
@@ -85,7 +90,7 @@ def prepare(client,args,publisher):
  if info.get('compiler-version')!=manifest.get('compiler-version') or info.get('runtime-version')!=manifest.get('runtime-version'):raise RuntimeError('compiler metadata versions disagree')
  fingerprint=args.signing_key
  if not fingerprint:
-  found=subprocess.run(['git','config','user.signingkey'],capture_output=True,text=True,timeout=10)
+  found=subprocess.run(['git','config','user.signingkey'],capture_output=True,text=True,timeout=10,env=child_environment(getattr(args,'credential_env',None)))
   fingerprint=found.stdout.strip().lower() if found.returncode==0 else ''
  else:fingerprint=fingerprint.lower()
  if not FP.fullmatch(fingerprint):raise RuntimeError('provide the full primary GPG fingerprint with --signing-key, or configure git user.signingkey')
@@ -107,11 +112,11 @@ def validate_publisher(identity):
  if not exact(identity,{'github_id','github_login'}) or not re.fullmatch('[1-9][0-9]{0,19}',str(identity.get('github_id'))) or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9-]{0,38}',str(identity.get('github_login'))):raise RuntimeError('server returned invalid publisher identity')
  return identity
 
-def sign_metadata(client,raw,fingerprint,timeout):
+def sign_metadata(client,raw,fingerprint,timeout,credential_env=None):
  if not isinstance(fingerprint,str) or not FP.fullmatch(fingerprint.lower()):raise RuntimeError('provide the full primary GPG fingerprint with --signing-key')
  with tempfile.TemporaryDirectory(prefix='forge-publication-sign-') as temporary:
   signature=pathlib.Path(temporary)/'publication.json.asc'
-  signed=subprocess.run(['gpg','--batch','--yes','--armor','--detach-sign','--local-user',fingerprint.lower(),'--output',str(signature)],input=raw,capture_output=True,timeout=min(timeout,120))
+  signed=subprocess.run(['gpg','--batch','--yes','--armor','--detach-sign','--local-user',fingerprint.lower(),'--output',str(signature)],input=raw,capture_output=True,timeout=min(timeout,120),env=child_environment(credential_env))
   if signed.returncode!=0:raise RuntimeError('GPG signing failed; unlock the selected signing key locally and retry')
   return client._read_file(signature,16384,'publication signature').decode('ascii')
 
@@ -150,6 +155,6 @@ def submit(client,server,key,root,metadata,raw,signature,manifest_raw,info_raw,s
 def publish(client,args,server,key):
  identity=validate_publisher(client.request(server,key,'/v1/account',timeout=args.timeout).get('publisher'))
  root,metadata,raw,manifest_raw,info_raw=prepare(client,args,identity)
- armor=sign_metadata(client,raw,metadata['signing_fingerprint'],args.timeout)
+ armor=sign_metadata(client,raw,metadata['signing_fingerprint'],args.timeout,getattr(args,'credential_env',None))
  source_raw=root.sources.raw if metadata.get('source_package') else None
  return submit(client,server,key,root,metadata,raw,armor,manifest_raw,info_raw,source_raw,args.timeout,identity)

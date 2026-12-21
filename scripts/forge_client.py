@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import base64
 import hashlib
 import ipaddress
@@ -24,6 +25,17 @@ MAX_MEMBER = 16 * 1024 * 1024
 MAX_DESCRIPTOR = 16 * 1024
 MAX_JSON = 64 * 1024
 TOKEN_RE = re.compile(r"fk_[A-Za-z0-9_-]{12}_[A-Za-z0-9_-]{43}")
+ENV_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,127}")
+
+
+@dataclass(frozen=True)
+class EnvironmentCredential:
+    name: str
+
+    def __post_init__(self):
+        if not isinstance(self.name, str) or not ENV_NAME_RE.fullmatch(self.name) or TOKEN_RE.search(self.name):
+            raise RuntimeError("invalid API key environment variable name")
+
 OPAQUE_RE = re.compile(r"[A-Za-z0-9_-]{24}")
 JOB_RE = OPAQUE_RE
 NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
@@ -95,6 +107,12 @@ def _read_protected(path, limit, label): return _read_file(path, limit, label, T
 
 
 def credential(path):
+    if isinstance(path, EnvironmentCredential):
+        value = os.environ.get(path.name)
+        if value is None: raise RuntimeError("API key environment variable is not set")
+        if len(value) > 512 or not value.isascii() or not TOKEN_RE.fullmatch(value.strip()):
+            raise RuntimeError("API key environment variable does not contain a valid Forge key")
+        return value.strip()
     value = _read_protected(pathlib.Path(path), 512, "API key file").strip()
     try: text = value.decode("ascii")
     except UnicodeDecodeError: raise RuntimeError("invalid Forge API key file") from None
@@ -342,16 +360,29 @@ def status(server, key, job, timeout=30, require_receipt=True):
     return value
 
 
+def _config_pairs(items):
+    value = {}
+    for key, item in items:
+        if key in value: raise ValueError("duplicate config field")
+        value[key] = item
+    return value
+
+
 def _load_config(path):
     raw = _read_protected(path, MAX_JSON, "config file")
-    try: value = json.loads(raw)
-    except (UnicodeDecodeError, json.JSONDecodeError): raise RuntimeError("config file is invalid") from None
-    if not isinstance(value, dict) or set(value) != {"schema", "server", "api_key_file"} or type(value["schema"]) is not int or value["schema"] != 1 or not isinstance(value["server"], str) or not isinstance(value["api_key_file"], str): raise RuntimeError("config file is invalid")
+    try: value = json.loads(raw, object_pairs_hook=_config_pairs)
+    except (UnicodeDecodeError, ValueError): raise RuntimeError("config file is invalid") from None
+    if not isinstance(value, dict) or type(value.get("schema")) is not int or not isinstance(value.get("server"), str):
+        raise RuntimeError("config file is invalid")
     try: server = server_url(value["server"])
     except (argparse.ArgumentTypeError, TypeError): raise RuntimeError("config server origin is invalid") from None
-    keyfile = pathlib.Path(value["api_key_file"])
-    if not keyfile.is_absolute(): raise RuntimeError("config API key path must be absolute")
-    return server, keyfile
+    if value["schema"] == 1 and set(value) == {"schema", "server", "api_key_file"} and isinstance(value["api_key_file"], str):
+        keyfile = pathlib.Path(value["api_key_file"])
+        if not keyfile.is_absolute(): raise RuntimeError("config API key path must be absolute")
+        return server, keyfile
+    if value["schema"] == 2 and set(value) == {"schema", "server", "api_key_env"}:
+        return server, EnvironmentCredential(value["api_key_env"])
+    raise RuntimeError("config file is invalid")
 
 
 def _inode(info): return (info.st_dev, info.st_ino)
@@ -365,15 +396,22 @@ def _unlink_owned(dirfd, name, identity):
     os.unlink(name, dir_fd=dirfd); return True
 
 
-def configure(config, server, keyfile):
-    keyfile = keyfile.absolute()
-    credential(keyfile)
+def configure(config, server, keyfile=None, keyenv=None):
+    if (keyfile is None) == (keyenv is None): raise RuntimeError("choose exactly one API key file or environment variable")
+    if keyenv is not None:
+        source = EnvironmentCredential(keyenv)
+        settings = {"schema": 2, "server": server, "api_key_env": source.name}
+    else:
+        keyfile = keyfile.absolute()
+        source = keyfile
+        settings = {"schema": 1, "server": server, "api_key_file": str(keyfile)}
+    credential(source)
     parent = config.parent
     if parent.exists():
         info = parent.lstat()
         if parent.is_symlink() or not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077: raise RuntimeError("config directory must be owner-only and nonsymlink")
     else: parent.mkdir(parents=True, mode=0o700)
-    data = (json.dumps({"schema": 1, "server": server, "api_key_file": str(keyfile)}, sort_keys=True) + "\n").encode()
+    data = (json.dumps(settings, sort_keys=True) + "\n").encode()
     parent_info = parent.lstat()
     dirfd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0))
     fd = None; owned = None
@@ -395,7 +433,7 @@ def configure(config, server, keyfile):
     finally:
         if fd is not None: os.close(fd)
         os.close(dirfd)
-    return {"schema": 1, "configured": True, "server": server, "api_key_file": str(keyfile)}
+    return {**settings, "configured": True}
 
 
 def _download(server, key, job_id, kind, output, timeout):
@@ -478,7 +516,10 @@ def arm_deadline(timeout):
 def main(argv=None):
     parser = _common_parser("Direct Forge account source and artifact client")
     sub = parser.add_subparsers(dest="command", required=True)
-    cfg = sub.add_parser("configure"); cfg.add_argument("--server", required=True, type=server_url); cfg.add_argument("--api-key-file", required=True, type=pathlib.Path)
+    cfg = sub.add_parser("configure"); cfg.add_argument("--server", required=True, type=server_url)
+    credential_options = cfg.add_mutually_exclusive_group(required=True)
+    credential_options.add_argument("--api-key-file", type=pathlib.Path)
+    credential_options.add_argument("--api-key-env", metavar="NAME", help="read a Forge key from this environment variable")
     upload = sub.add_parser("upload"); upload.add_argument("file", type=pathlib.Path); upload.add_argument("--name", required=True); upload.add_argument("--profile", choices=tuple(PROFILES)); upload.add_argument("--idempotency-key")
     listing = sub.add_parser("list"); listing.add_argument("--limit", type=int, default=20); listing.add_argument("--cursor")
     forge = sub.add_parser("forge"); forge.add_argument("source_id"); forge.add_argument("--idempotency-key")
@@ -498,9 +539,10 @@ def main(argv=None):
     meta = sub.add_parser("metadata"); meta.add_argument("source_id")
     down = sub.add_parser("download"); down.add_argument("job_id"); down.add_argument("kind", choices=KINDS); down.add_argument("--output", required=True, type=pathlib.Path)
     args = parser.parse_args(argv); arm_deadline(args.timeout); config = args.config.absolute()
-    if args.command == "configure": result = configure(config, args.server, args.api_key_file)
+    if args.command == "configure": result = configure(config, args.server, args.api_key_file, args.api_key_env)
     else:
         server, keyfile = _load_config(config); key = credential(keyfile)
+        args.credential_env = keyfile.name if isinstance(keyfile, EnvironmentCredential) else None
         if args.command == "publish":
             if args.from_compiler:
                 import forge_publications

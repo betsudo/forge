@@ -45,5 +45,6 @@ python3 scripts/check-forge-action.py
 python3 scripts/check-forge-publications.py
 python3 scripts/check-forge-sources.py
 python3 scripts/check-zkforge.py
+python3 scripts/check-forge-env.py
 python3 scripts/check-forge-publish.py
 actionlint docs/examples/publish-contract.yml

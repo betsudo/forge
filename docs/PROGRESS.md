@@ -1,5 +1,20 @@
 # Progress
 
+## 2026-12-21 — quiet controls shipped; environment credentials candidate
+
+- Presentation #117 merged through PR120 as main `6e79d00` and automatically
+  deployed Worker `10a59fa0-0199-4f60-a1f0-993e07a39e51`. Independent exact-source
+  review, eight protected checks, 77 selected local tests, actual local responsive
+  CUA and ten source-bound live read-only controls passed. Admin is unlisted,
+  not unauthenticated; source/authority/POST-CSRF/pins remain unchanged.
+- CLI #118 now has exclusive file or environment-reference profiles: schema1
+  remains unchanged, schema2 stores only a validated variable name. No implicit
+  override, raw-secret persistence or Git/GPG child propagation is introduced.
+- Actual synthetic environment, file, HTTP, redaction, publication and Action
+  checks passed 76 tests. Component bytes survived the UI-parent rebase unchanged;
+  independent review and current-head CI are pending. Signed distribution and
+  the curl installer are separately tracked in #119, not already released.
+
 ## 2026-12-21 — quiet account controls candidate
 
 - Owner requested unlisted administration, shared System/Light/Dark icon buttons
