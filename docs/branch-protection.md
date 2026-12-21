@@ -3,9 +3,11 @@
 Owner-selected configuration for [#73](https://github.com/betsudo/forge/issues/73),
 with integrity availability tracked in [#74](https://github.com/betsudo/forge/issues/74).
 The owner explicitly selected **zero required approvals** on 2026-12-14 because
-Forge currently has one active developer. This guide and the versioned payloads
-are the intended configuration; actual applied IDs/checks are recorded on the
-issues and PR after API readback. A checked-in JSON file alone enforces nothing.
+Forge currently has one active developer. Current main API readback on2026-12-21
+requires eight integrity/quality/security contexts. The checked-in ruleset JSON
+records the earlier two-check baseline; do not reapply it over the stronger live
+configuration. Actual applied IDs/checks are recorded on the issues and PR after
+API readback. A checked-in JSON file alone enforces nothing.
 
 ## Protected targets
 
@@ -16,8 +18,8 @@ issues and PR after API readback. A checked-in JSON file alone enforces nothing.
 | Required code-owner / latest-push approval | No / No | No / No |
 | Dismiss stale approvals | Yes, if optional approval exists | Yes, if optional approval exists |
 | Resolve review conversations | Yes | Yes |
-| Required status checks | `PR integrity gate`, `Forge quality gate` | Same |
-| Expected producer / strict current base | GitHub Actions App15368 / Yes | Same |
+| Required status checks | Integrity, quality and six security contexts listed below | Integrity and quality baseline |
+| Expected producer / strict current base | Actions15368; overall CodeQL57789 / Yes | Actions15368 / Yes |
 | Signed commits | Required | Required |
 | Force pushes / branch deletion | Blocked / Blocked | Blocked / Blocked |
 | Configured bypass actors | None, including no admin bypass | None |
@@ -36,7 +38,11 @@ acceptance. Selecting an already accepted signed base is an operator protocol,
 not a server-enforced ancestry whitelist. The signature rule is separate.
 Existing protected branches and subsequent updates require the declared gates.
 
-Only the two stable check contexts are mandatory. Optional `real-proofs`,
+Main's eight required contexts are `PR integrity gate`, `Forge quality gate`,
+`CodeQL`, `CodeQL (javascript-typescript)`, `CodeQL (python)`, `CodeQL (actions)`,
+`Dependency review` and `Forge credential patterns`. The release template retains
+the two aggregate contexts; inspect effective API rules before branch creation.
+Optional `real-proofs`,
 path-filtered native installer, manual Passport/Pages jobs and merge-group checks
 are not universally required. This avoids absent-job lockout and does not
 turn a skipped optional proof into actual cryptographic evidence. Merge commits

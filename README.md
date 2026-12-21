@@ -7,7 +7,7 @@ Smart-contract artifacts live here.
 [![CLI beta](https://img.shields.io/badge/CLI-beta-6c63ff)](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.16-beta.1)
 [![License](https://img.shields.io/github/license/betsudo/forge)](LICENSE)
 
-[Open Forge](https://zkir.download) · [Getting started](https://zkir.download/getting-started) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Open Forge](https://zkir.download) · [Getting started](https://zkir.download/getting-started) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 Publish signed Midnight compiler output once. Apps and proof servers fetch the exact artifacts through `FetchZkConfigProvider`.
 
