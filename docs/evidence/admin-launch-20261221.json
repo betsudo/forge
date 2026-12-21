@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "status": "SHIPPED_SCOPED_ADMIN_ACCEPTANCE",
+  "functional_head": "0421d77df25ea5dd538195d6e9fce69c24348fe6",
+  "initial_merged_main": "f7436f84fd2bc34903de836e023f7d4df59f67ae",
+  "initial_worker_version": "28146d26-0f06-44a8-9c3e-b2e7546c7b9f",
+  "pr": "https://github.com/betsudo/forge/pull/111",
+  "deployment_run": "https://github.com/betsudo/forge/actions/runs/50727684508",
+  "admin_identity": "102033808",
+  "authorization": "current browser session; dedicated admin ID; any Authorization header denied",
+  "local_selected_tests": 70,
+  "external_artifact_campaigns_rerun": false,
+  "live_observations": [
+    "owner Admin switch,overview,return to ordinary workspace",
+    "ordinary account no Admin link and friendly denial",
+    "anonymous/invalid bearer/forged role refused",
+    "reviewed CSS/JS byte identities and original public compiler-manifest pin preserved",
+    "ordinary390px workspace and refusal fit390px"
+  ],
+  "limits": [
+    "Actual local synthetic owner390px/table keyboard evidence reused by exact same deployed component bytes; no live owner390px claim.",
+    "No new artifact publication, key mutation, native generation, deletion or schema change.",
+    "Runtime component acceptance is distinct from this containing documentation commit and later identical-component deployments.",
+    "Owned scratch is retained while the remaining PR queue needs it; final cleanup is separate evidence."
+  ],
+  "preserved_manifest_sha256": "f3267b83f5d71ef921643bb79cb7c625d9eab1607a234d925be0a8dd569e0d18"
+}
