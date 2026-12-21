@@ -9,6 +9,7 @@ Apps and proof servers read published artifacts without Forge credentials.
 | Publish optional sources and imports | [Sources](source-publishing.md) |
 | Publish from GitHub CI | [GitHub Action](github-action.md) |
 | Operate the hosted registry | [Deployment](registry-deployment.md) |
+| Use the explicit read-only Admin switch | [Administration](admin.md) |
 | Understand supported pinned profiles | [Compatibility](compatibility.md) |
 | Develop and qualify native cache integration | [Repository README](../README.md), [local adapter](providers/local-adapter.md) |
 | Contribute or report a security issue | [Contributing](../CONTRIBUTING.md), [security](../SECURITY.md) |

@@ -1,5 +1,29 @@
 # Progress
 
+## 2026-12-21 — read-only administration launched
+
+- [PR111](https://github.com/betsudo/forge/pull/111) merged normally after eight
+  current-base required checks and independent identity/concurrency and UI review.
+  Functional head `0421d77` is distinct from containing documentation commits.
+  Main `f7436f8` automatically deployed Worker
+  `28146d26-0f06-44a8-9c3e-b2e7546c7b9f`; its deployment and read-only smoke passed.
+- Real existing GitHub sessions in two Chrome profiles exercised the authority
+  boundary: `yshyn-iohk` saw Admin, opened the live overview and returned to the
+  ordinary workspace; `Shinbuev` saw no Admin link and received the friendly
+  restricted-area page. Anonymous, invalid-bearer and forged-role HTTP controls
+  refused. No credential copying, test-key mint/revoke, artifact write/delete or
+  generation was used. Normal OAuth sign-in renewed the existing app sessions.
+- Live stylesheet/script hashes equal the reviewed source, and the original DID
+  compiler manifest still has pin `f3267b83…0a8dd569e0d18`. Production ordinary
+  workspace/refusal pages measure390px at390px. Owner desktop was inspected in
+  the work profile; its390px layout/keyboard-table evidence is the actual local
+  synthetic fixture bound to the same deployed UI bytes, not a new live owner
+  mobile measurement. Initial430px overflow and correction history remain.
+- No schema, artifact ownership, preview15-account/3GB policy, billingOFF or crypto
+  pins changed. The two external artifact campaigns were not rerun for admin UI.
+  Owned scratch/three worktrees remain needed for the continuing PR queue and
+  closeout; exact cleanup/defer receipts are retained separately.
+
 ## 2026-12-21 — explicit read-only administration candidate
 
 - Owner selected `yshyn-iohk` (`102033808`) as the administrator with an explicit
