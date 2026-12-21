@@ -129,6 +129,16 @@ class InstallerTests(unittest.TestCase):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             with self.assertRaises(BlockingIOError): self.install(area)
 
+    def test_nonexecutable_managed_launcher_is_not_false_success(self):
+        area = self.area(); command = self.install(area)
+        before = os.readlink(area / "prefix/current")
+        raw = command.read_bytes(); command.chmod(0o600)
+        with self.assertRaisesRegex(RuntimeError, "permissions"):
+            self.install(area)
+        self.assertEqual(command.read_bytes(), raw)
+        self.assertEqual(command.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(os.readlink(area / "prefix/current"), before)
+
     def test_interruption_before_pointer_preserves_previous_release(self):
         area = self.area(); self.install(area)
         before = os.readlink(area / "prefix/current")

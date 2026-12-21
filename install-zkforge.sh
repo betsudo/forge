@@ -209,10 +209,12 @@ def private_dir(path, private=True):
         raise RuntimeError("installation directory has unsafe owner or permissions")
 
 
-def owned_file(path, expected):
+def owned_file(path, expected, mode=None):
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022 or info.st_size != len(expected) or path.read_bytes() != expected:
         raise RuntimeError("foreign or modified installation file: " + str(path))
+    if mode is not None and stat.S_IMODE(info.st_mode) != mode:
+        raise RuntimeError("modified installation file permissions: " + str(path))
 
 
 def install(content, archive_sha, prefix, bin_dir):
@@ -265,7 +267,7 @@ def install(content, archive_sha, prefix, bin_dir):
         launcher = bin_dir / "zkforge"
         script = ("#!/bin/sh\n# Owned by zkforge-cli installer.\nexec " + shlex.quote(sys.executable) + " " + shlex.quote(str(current / "zkforge.py")) + ' "$@"\n').encode()
         if launcher.exists() or launcher.is_symlink():
-            owned_file(launcher, script)
+            owned_file(launcher, script, mode=0o700)
         else:
             # O_EXCL never overwrites another command. A failed creation is retained
             # for explicit recovery rather than deleting a concurrently replaced name.
@@ -274,6 +276,7 @@ def install(content, archive_sha, prefix, bin_dir):
                 output.write(script)
                 output.flush()
                 os.fsync(output.fileno())
+        owned_file(launcher, script, mode=0o700)
         pointer = prefix / (".current-" + os.urandom(8).hex())
         try:
             pointer.symlink_to("releases/" + version)
