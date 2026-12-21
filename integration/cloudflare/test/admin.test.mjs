@@ -70,7 +70,7 @@ test('actual snapshot counts retained inventory, drafts, legacy sets and only li
   const before=await f.snapshot(),response=await f.send();assert.equal(response.status,200);
   assert.equal(response.headers.get('cache-control'),'no-store');
   const raw=await response.text(),d=JSON.parse(raw);
-  assert.equal(d.accounts,2);assert.equal(d.account_limit,15);assert.equal(d.used_bytes,2039);assert.equal(d.account_storage_limit_bytes,3000000000);
+  assert.equal(d.accounts,2);assert.equal(d.account_limit,15);assert.equal(d.used_bytes,2039);assert.equal(d.account_storage_limit_bytes,50000000000);
   assert.equal(d.contract_publications,1);assert.equal(d.contract_drafts,1);assert.equal(d.legacy_sets,1);assert.equal(d.active_keys,1);
   assert.equal(d.account_rows.length,2);assert.equal(d.publication_rows.length,3);assert.equal(d.account_rows_truncated,false);assert.equal(d.publication_rows_truncated,false);
   assert.ok(d.as_of_ms>=f.now&&d.as_of_ms<=Date.now()+1000);

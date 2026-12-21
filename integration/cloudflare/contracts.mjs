@@ -1,8 +1,10 @@
 import {StorageError, reserveStorage, requireStorage, storageUsage} from './quota.mjs';
 import { readKey, readSignature, createMessage, verify } from 'openpgp';
 import { sha256Hex, readBounded } from '../local-mvp/validation.mjs';
+import {multipartRoute} from './multipart.mjs';
 
-export const FILE_LIMIT=32*1024*1024, TOTAL_LIMIT=256*1024*1024, FILE_COUNT=256, JSON_LIMIT=128*1024;
+export const FILE_LIMIT=512*1024*1024, TOTAL_LIMIT=32*1024*1024*1024, FILE_COUNT=1024, JSON_LIMIT=128*1024;
+export const COMPILER_JSON_LIMIT=2*1024*1024,DIRECT_UPLOAD_LIMIT=32*1024*1024;
 const encoder=new TextEncoder(), decoder=new TextDecoder('utf-8',{fatal:true});
 const HEX=/^[0-9a-f]{64}$/, FP=/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/, ID=/^[1-9]\d{0,19}$/;
 const NAME=/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
@@ -37,6 +39,7 @@ export function validateMetadata(value){
  const files=new Map();let total=0,last='';
  for(const f of value.files){if(!exact(f,['path','sha256','bytes'])||!safeFile(f.path)||f.path<=last||!HEX.test(f.sha256)||!Number.isSafeInteger(f.bytes)||f.bytes<0||f.bytes>FILE_LIMIT||!['compiler','contract','keys','zkir',...(v2&&value.source_package?['sources']:[])].includes(f.path.split('/')[0]))fail('file_inventory');files.set(f.path,f);last=f.path;total+=f.bytes;}
  if(total>TOTAL_LIMIT||!files.has('compiler/contract-manifest.json')||!files.has('compiler/contract-info.json')||files.get('compiler/contract-manifest.json').sha256!==value.integrity.manifest_sha256)fail('incomplete_inventory');
+ for(const f of files.values())if((f.path==='compiler/contract-manifest.json'||f.path==='compiler/contract-info.json'||f.path.endsWith('.zkir'))&&f.bytes>COMPILER_JSON_LIMIT)fail('compiler_json_limit');
  if(v2&&value.source_package&&files.get('sources/source-manifest.json')?.sha256!==value.source_package.manifest_sha256)fail('source_manifest_missing');
  return files;
 }
@@ -106,12 +109,18 @@ export async function verifyPublisher(meta,raw,signatureText,id,env){
  fail('signing_key_not_registered',403);
 }
 const storageKey=(id,path)=>'contract-publications/'+id+'/'+path;
-async function objectBytes(env,id,f){let raw;try{raw=await readBounded(await env.ARTIFACTS.get(storageKey(id,f.path)),FILE_LIMIT,f.path);}catch{fail('stored_file_unavailable',503);}if(raw.length!==f.bytes||await hash(raw)!==f.sha256)fail('stored_file_integrity',503);return raw;}
+async function objectBytes(env,id,f){let raw;try{raw=await readBounded(await env.ARTIFACTS.get(storageKey(id,f.path)),DIRECT_UPLOAD_LIMIT,f.path);}catch{fail('stored_file_unavailable',503);}if(raw.length!==f.bytes||await hash(raw)!==f.sha256)fail('stored_file_integrity',503);return raw;}
+async function readyReceipt(env,id,f){
+ const receipt=await query(env.DB,'SELECT * FROM contract_file_receipts WHERE publication_id=? AND path=?',id,f.path).first();
+ const current=await env.ARTIFACTS.head(storageKey(id,f.path));
+ if(!receipt||receipt.sha256!==f.sha256||receipt.bytes!==f.bytes||!current||current.size!==f.bytes||current.version!==receipt.r2_version||current.etag!==receipt.r2_etag)fail('upload_receipt_integrity',503);
+ return {path:f.path,sha256:f.sha256,bytes:f.bytes};
+}
 async function putOnce(env,key,raw){
  const previous=await env.ARTIFACTS.get(key);
- if(previous){const b=await readBounded(previous,FILE_LIMIT,'immutable object');if(b.length!==raw.length||await hash(b)!==await hash(raw))fail('immutable_object_conflict',409);return;}
+ if(previous){const b=await readBounded(previous,DIRECT_UPLOAD_LIMIT,'immutable object');if(b.length!==raw.length||await hash(b)!==await hash(raw))fail('immutable_object_conflict',409);return;}
  const result=await env.ARTIFACTS.put(key,raw,{onlyIf:{etagDoesNotMatch:'*'}});
- if(!result){const existing=await readBounded(await env.ARTIFACTS.get(key),FILE_LIMIT,'immutable object');if(existing.length!==raw.length||await hash(existing)!==await hash(raw))fail('immutable_object_conflict',409);}
+ if(!result){const existing=await readBounded(await env.ARTIFACTS.get(key),DIRECT_UPLOAD_LIMIT,'immutable object');if(existing.length!==raw.length||await hash(existing)!==await hash(raw))fail('immutable_object_conflict',409);}
 }
 export function providerPath(meta,id){const base=`/${meta.publisher.github_id}/zkir-${meta.zkir_version}/${meta.contract.name}/${meta.contract.version}/`;return meta.contract.version==='snapshot'?base+id+'/':base;}
 function summary(row,origin){const m=strictJSON(bytes(row.metadata));return {schema:1,id:row.id,state:row.state,contract:m.contract,publisher:m.publisher,zkir_version:m.zkir_version,description:m.description,circuit_count:row.circuit_count,published_at:row.published_at,base_url:origin+`/${m.publisher.github_id}/zkir-${m.zkir_version}/${m.contract.name}/${m.contract.version}/`,pinned_base_url:origin+providerPath(m,row.id),expected_manifest_hash:m.integrity.manifest_sha256,publication_url:origin+providerPath(m,row.id)+'publication.json',signature_url:origin+providerPath(m,row.id)+'publication.json.asc',verification_url:origin+providerPath(m,row.id)+'verification.json'};}
@@ -119,9 +128,9 @@ export async function listContracts(env,owner){const rows=(await query(env.DB,"S
 async function validKey(request,env,context){const who=await context.authorize();if(!who?.key)fail('publish_key_required',401);return who;}
 async function draftRow(env,id,owner){return query(env.DB,'SELECT * FROM contract_publications WHERE id=? AND account_id=?',id,owner).first();}
 async function draft(request,env,context){
- let who=await validKey(request,env,context);const wire=strictJSON(await readBounded({body:request.body},768*1024,'publication request'));
+ let who=await validKey(request,env,context);const wire=strictJSON(await readBounded({body:request.body},6*1024*1024,'publication request'));
  if(!exact(wire,['publication_b64','signature','compiler_manifest_b64','compiler_info_b64',...(Object.hasOwn(wire,'source_manifest_b64')?['source_manifest_b64']:[])]))fail('publication_request_schema');
- const raw=decode(wire.publication_b64,JSON_LIMIT),manifest=decode(wire.compiler_manifest_b64,JSON_LIMIT),info=decode(wire.compiler_info_b64,JSON_LIMIT),meta=strictJSON(raw),files=validateMetadata(meta),{circuits}=validateCompiler(meta,manifest,info);
+ const raw=decode(wire.publication_b64,JSON_LIMIT),manifest=decode(wire.compiler_manifest_b64,COMPILER_JSON_LIMIT),info=decode(wire.compiler_info_b64,COMPILER_JSON_LIMIT),meta=strictJSON(raw),files=validateMetadata(meta),{circuits}=validateCompiler(meta,manifest,info);
  const sourceRaw=Object.hasOwn(wire,'source_manifest_b64')?decode(wire.source_manifest_b64,JSON_LIMIT):null;validateSources(meta,sourceRaw);
  if(sourceRaw&&(sourceRaw.length!==files.get('sources/source-manifest.json').bytes||await hash(sourceRaw)!==meta.source_package.manifest_sha256))fail('source_manifest_integrity');
  for(const [path,b]of [['compiler/contract-manifest.json',manifest],['compiler/contract-info.json',info]])if(b.length!==files.get(path).bytes||await hash(b)!==files.get(path).sha256)fail('compiler_metadata_integrity');
@@ -138,11 +147,12 @@ async function upload(request,env,context,id,path){
  let who=await validKey(request,env,context),row=await draftRow(env,id,who.id);if(!row)fail('not_found',404);
  const meta=strictJSON(bytes(row.metadata)),files=validateMetadata(meta),f=files.get(path);if(!f)fail('file_not_declared',404);
  await requireStorage(env.DB,'contract',id,who.id,id,[...files.values()].reduce((n,f)=>n+f.bytes,0));
- const raw=await readBounded({body:request.body},FILE_LIMIT,path);if(raw.length!==f.bytes||await hash(raw)!==f.sha256)fail('file_integrity');
+ if(f.bytes>DIRECT_UPLOAD_LIMIT)fail('multipart_upload_required',413);
+ const raw=await readBounded({body:request.body},Math.min(DIRECT_UPLOAD_LIMIT,f.bytes),path);if(raw.length!==f.bytes||await hash(raw)!==f.sha256)fail('file_integrity');
  if(path.endsWith('.zkir')){const v=strictJSON(raw);if(!exact(v.version,['major','minor'])||v.version.major!==3||!Number.isInteger(v.version.minor)||!['3.0','3.1'].includes('3.'+v.version.minor)||'3.'+v.version.minor!==meta.zkir_version)fail('zkir_version_mismatch');}
  who=await validKey(request,env,context);await putOnce(env,storageKey(id,path),raw);
  const observed=await env.ARTIFACTS.get(storageKey(id,path));if(!observed||!observed.version||!observed.etag)fail('upload_readback_unavailable',503);
- const checked=await readBounded(observed,FILE_LIMIT,path);if(checked.length!==f.bytes||await hash(checked)!==f.sha256)fail('upload_readback_integrity',503);
+ const checked=await readBounded(observed,DIRECT_UPLOAD_LIMIT,path);if(checked.length!==f.bytes||await hash(checked)!==f.sha256)fail('upload_readback_integrity',503);
  await query(env.DB,'INSERT INTO contract_file_receipts(publication_id,path,sha256,bytes,r2_version,r2_etag) VALUES(?,?,?,?,?,?) ON CONFLICT(publication_id,path) DO NOTHING',id,path,f.sha256,f.bytes,observed.version,observed.etag).run();
  const receipt=await query(env.DB,'SELECT * FROM contract_file_receipts WHERE publication_id=? AND path=?',id,path).first();
  if(!receipt||receipt.sha256!==f.sha256||receipt.bytes!==f.bytes||receipt.r2_version!==observed.version||receipt.r2_etag!==observed.etag)fail('upload_receipt_conflict',409);
@@ -160,11 +170,12 @@ async function commit(request,env,context,id){
  const receiptRows=(await query(env.DB,'SELECT * FROM contract_file_receipts WHERE publication_id=?',id).all()).results;
  const receipts=new Map(receiptRows.map(r=>[r.path,r]));
  if(receipts.size!==files.size)fail('incomplete_publication',409);
- for(const f of files.values()){
+ const inventory=[...files.values()];
+ for(let index=0;index<inventory.length;index+=4)await Promise.all(inventory.slice(index,index+4).map(async f=>{
   const r=receipts.get(f.path);if(!r||r.sha256!==f.sha256||r.bytes!==f.bytes)fail('upload_receipt_integrity',409);
   const current=await env.ARTIFACTS.head(storageKey(id,f.path));
   if(!current||current.version!==r.r2_version||current.etag!==r.r2_etag||current.size!==r.bytes)fail('staged_object_changed',409);
- }
+ }));
  who=await validKey(request,env,context);
  const now=Date.now(),version=meta.contract.version;
  const live="EXISTS(SELECT 1 FROM api_keys WHERE id=? AND account_id=? AND revoked_at IS NULL AND expires_at>CAST((julianday('now')-2440587.5)*86400000 AS INTEGER))";
@@ -176,7 +187,7 @@ async function commit(request,env,context,id){
  if(version==='snapshot'&&admitted[0].meta.changes!==1)fail('snapshot_admission_refused',409);
  row=await draftRow(env,id,who.id);if(row.state!=='published')fail('release_conflict_or_key_invalid',409);return json(201,summary(row,env.EXTERNAL_ORIGIN));
 }
-const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET, HEAD, OPTIONS','access-control-expose-headers':'ETag, Content-Length, Content-Type','cross-origin-resource-policy':'cross-origin'};
+const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET, HEAD, OPTIONS','access-control-allow-headers':'Range, If-Range','access-control-expose-headers':'ETag, Content-Length, Content-Type, Content-Range, Accept-Ranges','cross-origin-resource-policy':'cross-origin'};
 function publicReply(request,status,body,headers={}){return new Response(request.method==='HEAD'?null:body,{status,headers:{...cors,'cache-control':'no-store',...headers}});}
 async function publicRead(request,env,id,path,mutable=false){
  const row=await query(env.DB,"SELECT * FROM contract_publications WHERE id=? AND state='published'",id).first();if(!row)return publicReply(request,404,'Not found');
@@ -186,13 +197,29 @@ async function publicRead(request,env,id,path,mutable=false){
  else if(path==='publication.json.asc'){raw=bytes(row.signature);type='application/pgp-signature';}
  else if(path==='signing-key.asc'){raw=bytes(JSON.parse(row.verification).public_key);type='application/pgp-keys';}
  else if(path==='verification.json'){const v=JSON.parse(row.verification);delete v.public_key;raw=bytes(JSON.stringify(v));type='application/json;charset=utf-8';}
- else {const f=files.get(path);if(!f)return publicReply(request,404,'Not found');raw=await objectBytes(env,id,f);if(path.endsWith('.json'))type='application/json;charset=utf-8';}
+ else {const f=files.get(path);if(!f)return publicReply(request,404,'Not found');if(path.endsWith('.json'))type='application/json;charset=utf-8';
+  if(f.bytes>DIRECT_UPLOAD_LIMIT){
+   const receipt=await query(env.DB,'SELECT * FROM contract_file_receipts WHERE publication_id=? AND path=?',id,path).first();
+   if(!receipt||receipt.bytes!==f.bytes||receipt.sha256!==f.sha256)fail('stored_file_integrity',503);
+   let range;
+   if(request.method==='GET'&&request.headers.has('range')&&(!request.headers.has('if-range')||request.headers.get('if-range')==='"'+f.sha256+'"')){
+    const m=/^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range'));if(!m||!m[1]&&!m[2])return publicReply(request,416,null,{'content-range':'bytes */'+f.bytes});
+    const start=m[1]?Number(m[1]):Math.max(0,f.bytes-Number(m[2])),end=m[1]?(m[2]?Math.min(Number(m[2]),f.bytes-1):f.bytes-1):f.bytes-1;
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||start>=f.bytes)return publicReply(request,416,null,{'content-range':'bytes */'+f.bytes});range={offset:start,length:end-start+1};
+   }
+   const object=request.method==='HEAD'?await env.ARTIFACTS.head(storageKey(id,path)):await env.ARTIFACTS.get(storageKey(id,path),range?{range}:undefined);
+   if(!object||object.size!==f.bytes||object.version!==receipt.r2_version||object.etag!==receipt.r2_etag){if(object?.body)await object.body.cancel().catch(()=>{});fail('stored_file_integrity',503);}
+   return publicReply(request,range?206:200,request.method==='HEAD'?null:object.body,{'content-type':type,'content-length':String(range?.length??f.bytes),'accept-ranges':'bytes',etag:'"'+f.sha256+'"',...(range?{'content-range':`bytes ${range.offset}-${range.offset+range.length-1}/${f.bytes}`}:{ }),'cache-control':mutable?'no-store':'public, max-age=31536000, immutable'});
+  }
+  raw=await objectBytes(env,id,f);
+ }
  const digest=await hash(raw);return publicReply(request,200,raw,{'content-type':type,'content-length':String(raw.length),etag:'"'+digest+'"','cache-control':mutable?'no-store':'public, max-age=31536000, immutable'});
 }
 async function route(request,env,context){
  const url=new URL(request.url),path=url.pathname;
  if(path==='/v1/storage'&&request.method==='GET'){if(!context.who)fail('unauthorized',401);return json(200,{schema:1,...await storageUsage(env.DB,context.who.id),metric:'retained-artifact-inventory-bytes'});}
  if(path==='/v1/account'&&request.method==='GET'){if(!context.who)fail('unauthorized',401);return json(200,{schema:1,publisher:await publisherIdentity(context.who.id,env)});}
+ if(path.includes('/uploads')){const response=await multipartRoute(request,env,context,{fail,json,strictJSON,safeFile,validKey,draftRow,validateMetadata,requireStorage,storageKey,readyReceipt});if(response)return response;}
  if(path==='/v1/contracts'){
   if(request.method==='POST')return draft(request,env,context);
   if(request.method==='GET'){if(!context.who)fail('unauthorized',401);return json(200,{schema:1,publications:(await listContracts(env,context.who.id)).map(({metadata,...s})=>s)});}

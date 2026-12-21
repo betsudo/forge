@@ -1697,3 +1697,28 @@ Actual signature/archive/path/prerequisite/private-command checks and the hosted
 registry suite are being recorded. Frozen-source independent review, required
 current-base CI, new immutable release, actual public installation and live guide
 readback remain delivery gates; this source entry does not preclaim them.
+
+
+## 2026-12-21 — large compiler publications source (#123)
+
+Owner approved the complete Trust Registry bundle and clarified a 50 GB default
+for every account. The candidate adds 8 MiB authenticated multipart transport,
+512 MiB files, 32 GiB bundles, 1,024 files and separate 2 MiB compiler JSON limits.
+Durable account-bound sessions retain unknown outcomes, bound staging debt and
+verify immutable final bytes before recording receipts. Public large-file reads
+stream the verified stored version, including bounded range requests. Migration
+updates the historical accounting view without deleting stored publications.
+
+Local actual CLI/Worker/D1/R2 qualification published 269 synthetic files with a
+394,373,597-byte prover; both FetchZkConfigProvider versions 5.0.3 and 6.0.0 read
+it with integrity checks. This is transport/SDK evidence, not a proof or native
+generation claim. Read-only preflight of all original 16,694,460,624 declared
+bytes found one pre-existing contract/index.js mismatch: its exact 34-byte
+source-map footer is missing. Forge preserves the manifest and refuses those
+bytes; no original contract checkout or real publication was changed.
+
+The latest selected 83 registry tests, five deployment guards and 22 publishing
+client tests pass. Earlier ETag-assumption and fixture-barrier failures remain
+in private receipts. Independent exact-source review, remaining distribution
+checks, protected CI, explicit production migration, automatic deployment and
+new immutable client release remain pending at this source checkpoint.
