@@ -1,5 +1,16 @@
 # Progress
 
+## 2026-12-21 — quiet account controls candidate
+
+- Owner requested unlisted administration, shared System/Light/Dark icon buttons
+  and GitHub decoration on readable authentication actions (issue #117). The new
+  contract supersedes only the former visible Admin navigation requirement.
+- The candidate keeps direct admin authority and POST/CSRF logout unchanged.
+  Theme state uses only the existing forge-theme preference and follows OS and
+  cross-tab changes; local SVGs add no remote assets or dependency updates.
+- Source and presentation validation are in progress; no deployment or new
+  production acceptance is claimed by this checkpoint.
+
 ## 2026-12-21 — read-only administration launched
 
 - [PR111](https://github.com/betsudo/forge/pull/111) merged normally after eight

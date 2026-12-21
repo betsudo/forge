@@ -70,10 +70,10 @@ test('malformed inventory cannot create unsafe links or a plausible partial size
  }
 });
 
-test('theme stores only an explicit appearance choice and falls back safely',()=>{
- let handler;const store=new Map([['forge-theme','dark']]),select={value:'system',addEventListener:(event,fn)=>{assert.equal(event,'change');handler=fn;}};
- const root={dataset:{}};vm.runInNewContext(themeScript,{document:{documentElement:root,querySelector:()=>select},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
- assert.equal(root.dataset.theme,'dark');select.value='light';handler();assert.equal(store.get('forge-theme'),'light');select.value='javascript:bad';handler();assert.equal(store.get('forge-theme'),'light');assert.equal(store.size,1);
+test('workspace theme buttons preserve the existing preference without form submission',()=>{
+ const store=new Map([['forge-theme','dark']]),buttons=['system','light','dark'].map(value=>({dataset:{themeChoice:value},setAttribute(){},addEventListener(event,fn){assert.equal(event,'click');this.click=fn;}}));
+ const root={dataset:{}};vm.runInNewContext(themeScript,{document:{documentElement:root,querySelectorAll:()=>buttons},window:{addEventListener(){}},matchMedia:()=>({matches:false,addEventListener(){}}),localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
+ assert.equal(root.dataset.theme,'dark');buttons[1].click();assert.equal(store.get('forge-theme'),'light');buttons[2].dataset.themeChoice='javascript:bad';buttons[2].click();assert.equal(store.get('forge-theme'),'system');assert.equal(root.dataset.theme,'light');assert.equal(store.size,1);
 });
 test('error recovery uses safe GET links and never automatically retries mutations',async()=>{
  const r=errorPage({status:403,code:'csrf',csrf});assert.equal(r.status,403);const html=await r.text();assert.match(html,/Reload API keys/);assert.doesNotMatch(html,/action="\/api\/keys"|fk_/);assert.match(html,/Independent tooling for Midnight developers/);assert.match(html,/Color theme/);

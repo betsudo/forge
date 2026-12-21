@@ -1,5 +1,6 @@
 import {ACCOUNT_STORAGE_LIMIT} from './quota.mjs';
 import {documentPage,escape} from './ui.mjs';
+import {icon} from './appearance.mjs';
 
 const clock="CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)";
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
@@ -76,7 +77,7 @@ const date=n=>new Date(n).toISOString().replace('T',' ').replace(/\.\d{3}Z$/,' U
 function errorPage(status,code,who){
  const details={admin_session_required:['Sign in to continue.','Administration requires your current browser session.','/auth/github/start','Sign in with GitHub'],admin_required:['This area is for administrators.','Your publications and CLI access are available in your workspace.','/','Return to publications'],admin_unavailable:['Administration is temporarily unavailable.','No data was changed. Try again in a moment.','/admin','Try again'],method_not_allowed:['Administration is read-only.','Use the overview to inspect the current service.','/admin','View overview']};
  const [title,copy,href,action]=details[code];
- const page=documentPage(`<section class="recovery-page"><p class="eyebrow">Administration</p><h1>${escape(title)}</h1><p class="page-description">${escape(copy)}</p><a class="button primary" href="${href}">${action}</a></section>`,{csrf:who?.session?.csrf??null,title:title+' · Forge'});
+ const page=documentPage(`<section class="recovery-page"><p class="eyebrow">Administration</p><h1>${escape(title)}</h1><p class="page-description">${escape(copy)}</p><a class="button primary${href==='/auth/github/start'?' auth-action':''}" href="${href}">${href==='/auth/github/start'?icon('github'):''}${action}</a></section>`,{csrf:who?.session?.csrf??null,title:title+' · Forge'});
  return new Response(page.body,{status,headers:page.headers});
 }
 function page(data,who){
