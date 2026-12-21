@@ -48,3 +48,8 @@ SQL reservation, API, account display and admin reporting. No owner-ID special c
 Cloudflare constraints: [request/memory limits](https://developers.cloudflare.com/workers/platform/limits/),
 [multipart](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/),
 [stream hashes](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/).
+
+Completing abort requires a server-observed unique terminal staging object. If
+completion is unresolved, retain debt and refuse abort; the SQL admission also
+refuses stale-open requests racing a completion claim. Corrupt completed staging
+can still be explicitly aborted without deleting final objects or reservations.

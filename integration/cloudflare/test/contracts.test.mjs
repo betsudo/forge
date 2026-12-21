@@ -93,6 +93,7 @@ test('multipart authority, corruption, active staging bounds and abort never exp
   for(let offset=8*1024*1024,n=2;offset<raw.length;offset+=8*1024*1024,n++)assert.equal((await partUpload(f,p,state,n,raw.subarray(offset,offset+8*1024*1024))).status,200);
   assert.notEqual((await finishUpload(f,p,state)).status,200);assert.equal(await f.bucket.head('contract-publications/'+p.id+'/'+path),null);assert.equal((await f.fetch('/p/'+p.id+'/'+path)).status,404);
   await f.db.prepare('UPDATE api_keys SET revoked_at=?').bind(Date.now()).run();assert.equal((await finishUpload(f,p,state)).status,401);
+  assert.equal((await f.db.prepare('SELECT state FROM contract_upload_sessions WHERE id=?').bind(state.id).first()).state,'completing');assert.ok(await f.bucket.head('contract-upload-staging/'+state.id+'/'+sha(raw)));
   await f.db.prepare('UPDATE api_keys SET revoked_at=NULL').run();const abort=await f.fetch('/v1/contracts/'+p.id+'/uploads/'+state.id+'/abort',{method:'POST',headers:auth});assert.equal(abort.status,200);
   assert.equal((await f.db.prepare('SELECT count(*) n FROM storage_reservations WHERE object_id=?').bind(p.id).first()).n,1);assert.equal(await f.bucket.head('contract-publications/'+p.id+'/'+path),null);
   assert.notEqual((await startUpload(f,p,path)).id,state.id);
@@ -128,6 +129,24 @@ test('multipart SQL admission cannot dispatch after key revocation during part o
    const body=phase==='part'?raw.subarray(0,8*1024*1024):undefined,suffix=phase==='part'?'/parts/1':'/complete';
    const pending=plainWorker.fetch(new Request(origin+'/v1/contracts/'+p.id+'/uploads/'+state.id+suffix,{method:phase==='part'?'PUT':'POST',headers:{...auth,...(body?{'x-forge-sha256':sha(body)}:{})},body}),env);
    await Promise.race([atSQL,pending.then(async response=>{throw Error('request finished before '+phase+' SQL barrier: '+response.status+' '+await response.text());})]);await f.db.prepare('UPDATE api_keys SET revoked_at=?').bind(Date.now()).run();resume();const response=await pending;assert.equal(response.status,401);assert.equal(dispatched,0);assert.equal(await f.bucket.head('contract-publications/'+p.id+'/'+path),null);
+  }finally{resume?.();await f.mf.dispose();}
+ }
+});
+
+test('abort retains unresolved completion debt, including a stale open read',{timeout:20000},async()=>{
+ for(const stale of [false,true]){
+  const f=await fixture();let resume;try{
+   const raw=Buffer.alloc(17*1024*1024+1,78),path='keys/alpha.prover',p=await alteredPublication(path,raw);await admit(f,p);const state=await startUpload(f,p,path);
+   for(let offset=0,n=1;offset<raw.length;offset+=8*1024*1024,n++)assert.equal((await partUpload(f,p,state,n,raw.subarray(offset,offset+8*1024*1024))).status,200);
+   let entered;const atSQL=new Promise(r=>entered=r),continueSQL=new Promise(r=>resume=r);
+   const wrap=(statement,sql)=>new Proxy(statement,{get(target,key){if(key==='bind')return(...args)=>wrap(target.bind(...args),sql);if(key==='run'&&/^UPDATE contract_upload_sessions SET state='aborted'/.test(sql))return async()=>{entered();await continueSQL;return target.run();};const value=target[key];return typeof value==='function'?value.bind(target):value;}});
+   let storageWrites=0;const bucket=new Proxy(f.bucket,{get(target,key){if(['delete','resumeMultipartUpload'].includes(key))return()=>{storageWrites++;throw Error('unresolved completion must not be cleaned');};const value=target[key];return typeof value==='function'?value.bind(target):value;}});
+   const env={DB:{prepare(sql){return wrap(f.db.prepare(sql),sql);}},ARTIFACTS:bucket,EXTERNAL_ORIGIN:origin,OWNER_GITHUB_ID:owner,GITHUB_CLIENT_ID:'synthetic',GITHUB_CLIENT_SECRET:'synthetic',SERVER_SECRET:'synthetic-server-secret-'.repeat(3)};
+   if(!stale)await f.db.prepare("UPDATE contract_upload_sessions SET state='completing' WHERE id=?").bind(state.id).run();
+   const pending=plainWorker.fetch(new Request(origin+'/v1/contracts/'+p.id+'/uploads/'+state.id+'/abort',{method:'POST',headers:auth}),env);
+   if(stale){await Promise.race([atSQL,pending.then(r=>{throw Error('abort finished before barrier '+r.status);})]);await f.db.prepare("UPDATE contract_upload_sessions SET state='completing' WHERE id=?").bind(state.id).run();resume();}
+   assert.equal((await pending).status,409);assert.equal(storageWrites,0);
+   const retained=await f.db.prepare('SELECT state,cleanup_pending FROM contract_upload_sessions WHERE id=?').bind(state.id).first();assert.equal(retained.state,'completing');assert.equal(retained.cleanup_pending,1);assert.equal((await startUpload(f,p,path)).id,state.id);
   }finally{resume?.();await f.mf.dispose();}
  }
 });

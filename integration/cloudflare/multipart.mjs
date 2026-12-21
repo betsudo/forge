@@ -97,7 +97,11 @@ export async function multipartRoute(request,env,context,helpers){
  if(request.body&&(await readBounded({body:request.body},1024,'upload operation')).length)fail('upload_operation_body');
  if(action==='abort'){
   if(row.state==='aborted'&&!row.cleanup_pending)return json(200,{schema:1,id,state:'aborted',reservations_retained:true});
-  const aborted=await q(env.DB,`UPDATE contract_upload_sessions SET state='aborted',updated_at=? WHERE id=? AND account_id=? AND (state IN ('creating','open','completing','failed') OR (state='aborted' AND cleanup_pending=1)) AND ${live}`,Date.now(),id,who.id,who.key,who.id).run();
+  // A remote complete can outlive its response. Only its unique terminal object
+  // proves that deleting staging cannot race a later completion of that MPU.
+  const terminalStage=row.state==='completing'&&Boolean(await env.ARTIFACTS.head(row.staging_key));
+  if(row.state==='completing'&&!terminalStage)fail('upload_completion_pending',409);
+  const aborted=await q(env.DB,`UPDATE contract_upload_sessions SET state='aborted',updated_at=? WHERE id=? AND account_id=? AND (state IN ('creating','open','failed') OR (state='completing' AND ?=1) OR (state='aborted' AND cleanup_pending=1)) AND ${live}`,Date.now(),id,who.id,terminalStage?1:0,who.key,who.id).run();
   if(!aborted.meta.changes)fail('upload_cannot_abort',409);
   // Admission stops; an already-dispatched R2 operation may still finish.
   try{

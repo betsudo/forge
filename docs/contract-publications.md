@@ -251,6 +251,9 @@ Then rerun publish. Aborting stops future admission and cleans recorded staging
 only; an already-dispatched operation may still finish privately. Final immutable
 objects and quota reservations are retained. A failed cleanup remains visible and
 can be retried with the same abort command. A completed file cannot be aborted.
+If completion is still unresolved and its staging object is not observable,
+abort refuses and retains the session/debt. Reconcile completion first; do not
+assume a failed HTTP request stopped remote storage work.
 
 Large public files are streamed after checking their verified-at-upload receipt
 and current R2 version/ETag/size. Default SDK compiler-manifest integrity checks
