@@ -54,8 +54,10 @@ Register the **public** key on the same GitHub account before publishing. The fu
 fingerprint can come from `--signing-key` or `git config user.signingkey` when
 that setting contains a full fingerprint; abbreviated key IDs are rejected.
 Do not put a private key, passphrase or Forge API-key value in command arguments.
-The Forge API key remains in its separate protected file referenced by your CLI
-configuration. It authorizes publishing; GPG authenticates the signed content.
+The Forge API key comes from the protected file or explicit environment-variable
+reference selected in your CLI configuration. Environment values are not stored
+and the selected variable is omitted from Git/GPG children. The API key authorizes
+publishing; GPG authenticates the signed content.
 
 ## The signature and hash chain
 

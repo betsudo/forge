@@ -4,6 +4,8 @@ import io
 from unittest import mock
 import hashlib
 import json
+import os
+import subprocess
 import pathlib
 import tempfile
 import unittest
@@ -25,6 +27,16 @@ class CompilerInputTests(unittest.TestCase):
  def prepare(self):return publications.prepare(client,self.args,self.publisher)
  def test_original_compiler_bytes_and_deterministic_metadata(self):
   before=(self.root/'compiler/contract-manifest.json').read_bytes();one=self.prepare();two=self.prepare();self.assertEqual(one[2],two[2]);self.assertEqual(one[3],before);self.assertEqual((self.root/'compiler/contract-manifest.json').read_bytes(),before);self.assertEqual(len(one[1]['files']),6)
+ def test_git_and_gpg_children_omit_selected_environment_credentials(self):
+  name='FORGE_PUBLICATION_FIXTURE_KEY';one='fk_'+'a'*12+'_'+'b'*43;two='fk_'+'c'*12+'_'+'d'*43
+  self.args.signing_key=None;self.args.credential_env=name;seen=[]
+  def child(command,**kwargs):
+   seen.append(command[0]);self.assertNotIn(name,kwargs['env']);self.assertNotIn('FORGE_API_KEY',kwargs['env']);self.assertEqual(kwargs['env']['KEEP_MARKER'],'retained');self.assertNotIn(one,str(command));self.assertNotIn(two,str(command))
+   if command[0]=='git':return subprocess.CompletedProcess(command,0,stdout='a'*40+'\n',stderr='')
+   self.assertEqual(command[0],'gpg');self.assertNotIn(one,kwargs['input'].decode());pathlib.Path(command[command.index('--output')+1]).write_text('synthetic-signature');return subprocess.CompletedProcess(command,0,stdout=b'',stderr=b'')
+  with mock.patch.dict(os.environ,{name:one,'FORGE_API_KEY':two,'KEEP_MARKER':'retained'},clear=True),mock.patch.object(publications.subprocess,'run',side_effect=child):
+   prepared=self.prepare();signature=publications.sign_metadata(client,prepared[2],'a'*40,5,name);self.assertEqual(signature,'synthetic-signature');self.assertEqual(os.environ[name],one)
+  self.assertEqual(seen,['git','gpg'])
  def test_modified_declared_key_is_rejected(self):
   (self.root/'keys/alpha.prover').write_bytes(b'changed')
   with self.assertRaisesRegex(RuntimeError,'differs from original manifest'):self.prepare()

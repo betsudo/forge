@@ -1,8 +1,9 @@
 # Contract publications
 
 Forge hosts complete Compact compiler output for `FetchZkConfigProvider`. Apps
-and proof servers read published files publicly; only the configured owner can
-publish using a Forge CLI key. Generation and compilation remain local.
+and proof servers read published files publicly. Publishing requires a Forge CLI
+key and registered signer for the authenticated GitHub account. Generation and
+compilation remain local.
 
 ## Publish
 
@@ -27,6 +28,27 @@ python3 zkforge.py --config ~/.config/forge-cloudflare/account.json --timeout 60
 
 python3 zkforge.py --config ~/.config/forge-cloudflare/account.json publications
 ```
+
+### Environment-variable credentials
+
+The current CLI also accepts an explicit environment reference instead of a key
+file. Set `FORGE_API_KEY` through your terminal's hidden input or CI secret store,
+then configure a separate profile:
+
+```sh
+python3 zkforge.py --config ~/.config/forge-cloudflare/environment.json configure \
+  --server https://zkir.download --api-key-env FORGE_API_KEY
+python3 zkforge.py --config ~/.config/forge-cloudflare/environment.json publications
+```
+
+Only the variable name is saved. The variable must contain a Forge CLI key when
+configuring and whenever a command runs. Custom portable names are supported.
+File profiles remain unchanged and ignore exported variables; selecting another
+source requires a separate profile. Do not put the secret in arguments, commit
+it, or echo it in logs. The selected variable and `FORGE_API_KEY` are omitted from
+Git/GPG signing children, without changing the parent environment. Distribution
+of the updated signed client is tracked separately in issue #119; the historical
+beta archive remains immutable.
 
 Python uses its standard library; GPG must be installed with your existing signing
 key available. The full primary fingerprint can also come from
