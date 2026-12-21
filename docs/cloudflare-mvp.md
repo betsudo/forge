@@ -20,13 +20,13 @@ repository in a nonsymlink file with mode 0600. Configure a separate cloud confi
 so the existing local-service config remains intact:
 
 ```sh
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json configure \
+python3 zkforge.py --config ~/.config/zkir-download/account.json configure \
   --server https://zkir.download --api-key-file /absolute/private/forge.key
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json publish \
+python3 zkforge.py --config ~/.config/zkir-download/account.json publish \
   --from-export /new/export
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json catalog
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json metadata ARTIFACT_SET_ID
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json download \
+python3 zkforge.py --config ~/.config/zkir-download/account.json catalog
+python3 zkforge.py --config ~/.config/zkir-download/account.json metadata ARTIFACT_SET_ID
+python3 zkforge.py --config ~/.config/zkir-download/account.json download \
   ARTIFACT_SET_ID prover --output circuit.prover
 ```
 
@@ -99,7 +99,7 @@ All twelve v1.0.0 DID circuits are stored as Forge-profile ZKIR3.1 sets. The
 For example, after creating your own CLI key and configuring the cloud account:
 
 ```sh
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json download \
+python3 zkforge.py --config ~/.config/zkir-download/account.json download \
   73276a6bdd2405545224295170e392a044fceb24a88a754ecab6396b8636a78c \
   prover --output deactivate.prover
 ```

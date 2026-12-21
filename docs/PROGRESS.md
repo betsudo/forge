@@ -1677,3 +1677,23 @@ The first Security run onf1f7967 actually reported one moderate advisory in the 
 ### First automatic-main deployment scheduling correction
 
 PR91 merged normally at e580993 with all eight required checks successful and verified signature/tree. Main run49954377201 passed native, registry and quality, but deployment wasSKIPPED: the intentionally skipped optional proof job propagated through the dependency chain under GitHub's implicit success condition. No deployment command ran and no new-live claim applies to that run. Add an explicit non-cancelled status condition plus successful aggregate result while retaining push/main/repository, environment and current-source guards. Local actionlint and independent exact-diff review precede a separate protected corrective PR; natural main execution remains the runtime gate, with no manual rerun/dispatch or gate bypass.
+
+
+## 2026-12-21 — signed standalone client installer source (#119)
+
+Prepared a public curl bootstrap and small signed, source-inventoried stdlib CLI
+archive. The installer pins the maintainer primary identity, isolates public-key
+verification, bounds downloads/archive contents, and stages user-local code under
+an exclusive prefix lock. It refuses foreign commands and preserves existing
+config/data. Python3.11+ and GPG are checked; missing packages require explicit
+--install-deps opt-in using an existing supported package manager. No native
+backend, user signing key, credential, cache or published artifact is mutated.
+
+The owner's new default is zkir-download for installation/configuration and
+public quick-start examples. Existing explicit config paths remain usable without
+moving or deleting old directories. The file/env reference option from #118 is
+included in the new distribution; historical release assets stay immutable.
+Actual signature/archive/path/prerequisite/private-command checks and the hosted
+registry suite are being recorded. Frozen-source independent review, required
+current-base CI, new immutable release, actual public installation and live guide
+readback remain delivery gates; this source entry does not preclaim them.

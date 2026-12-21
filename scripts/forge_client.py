@@ -44,7 +44,7 @@ IDEM_RE = re.compile(r"[A-Za-z0-9._:-]{16,128}")
 SHA_RE = re.compile(r"[0-9a-f]{64}")
 KINDS = ("source", "binary_ir", "prover", "verifier")
 PROFILES = {'zkir3': {'profile': 'zkir3-3a7ae036/zkir-3.0.0-rc.1/transient-2.1.0/base-1.0.0/serialize-1.1.0/proofs-0.7.1/circuits-6.1.0/stdlib-1.1.0/curves-0.2.0/ir-source-v3-generic/forge-recipe-v1', 'format': 'midnight-zkir-v3-json', 'minor': 0, 'source_revision': '3a7ae0361d03e6eed4fc91e31f6600f334f605d5', 'ledger_revision': '3a7ae0361d03e6eed4fc91e31f6600f334f605d5', 'verifier_tag': 'verifier-key[v6]'}, 'zkir31': {'profile': 'zkir31-e82d81d2/zkir-3.1.0-rc.1/transient-3.0.0/base-1.1.0/serialize-1.2.0/proofs-0.8.2/circuits-7.2.4/stdlib-2.3.5/curves-0.3.1/ir-source-v3-generic/forge-recipe-v1', 'format': 'midnight-zkir-v3.1-json', 'minor': 1, 'source_revision': 'e82d81d25aabcc5f5092e2bd559083487f577914', 'ledger_revision': '9a8777c4d035fc7f38ae286bcf5f8656668efd9f', 'verifier_tag': 'verifier-key[v7]'}}
-DEFAULT_CONFIG = pathlib.Path.home() / ".config" / "midnight-zkir-forge" / "account.json"
+DEFAULT_CONFIG = pathlib.Path.home() / ".config" / "zkir-download" / "account.json"
 
 
 def emit(value, stream=None):

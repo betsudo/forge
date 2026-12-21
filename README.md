@@ -4,7 +4,7 @@ Smart-contract artifacts live here.
 
 [![CI](https://github.com/betsudo/forge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/betsudo/forge/actions/workflows/ci.yml)
 [![Security](https://github.com/betsudo/forge/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/betsudo/forge/actions/workflows/security.yml)
-[![CLI beta](https://img.shields.io/badge/CLI-beta-6c63ff)](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.16-beta.1)
+[![CLI beta](https://img.shields.io/badge/CLI-beta-6c63ff)](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.21-beta.1)
 [![License](https://img.shields.io/github/license/betsudo/forge)](LICENSE)
 
 [Open Forge](https://zkir.download) · [Getting started](https://zkir.download/getting-started) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
@@ -16,6 +16,28 @@ Publish signed Midnight compiler output once. Apps and proof servers fetch the e
 The preview is limited to **15 total GitHub accounts** and **3 GB (3,000,000,000 logical artifact bytes) per account**. Drafts and retained snapshot revisions count. Existing transport safety limits still apply. Billing is disabled; there is no checkout or paid entitlement yet. See the [publishing guide](docs/contract-publications.md), [operations](docs/registry-deployment.md), and [security test plan](docs/security-testing.md).
 
 The repository also contains the native local cache CLI. Development uses the pinned Nix toolchain; the hosted publishing Python client uses the standard library and needs no bootstrap. The [roadmap](docs/planning/roadmap.md) distinguishes delivered behavior from later work.
+
+## Install the publishing CLI
+
+```sh
+curl -fsSL https://zkir.download/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+zkforge --help
+```
+
+macOS/Linux; Python 3.11+ and GPG. To authorize installing missing prerequisites
+with your existing Homebrew or Debian/Ubuntu package manager, use
+`curl -fsSL https://zkir.download/install.sh | sh -s -- --install-deps`.
+The installer verifies a pinned maintainer signature and the exact release files.
+It does not generate keys or configure credentials. See [installation and trust](docs/cli-install.md)
+for an inspect-first alternative and custom paths.
+
+Sign in at [Forge](https://zkir.download/), create a CLI key, then configure
+`zkforge configure --server https://zkir.download --api-key-file /absolute/private/forge.key`
+or select an existing environment variable with `--api-key-env FORGE_API_KEY`.
+The default configuration is `~/.config/zkir-download/account.json`; no key value
+is stored in it. Build contracts locally or in CI with your Midnight toolchain,
+then follow the [publishing guide](docs/contract-publications.md).
 
 ## Supported profiles
 
@@ -310,7 +332,7 @@ and3.1 only. The native coordinator now delegates these two formats to their
 unchanged isolated workers; its legacy v2 backend is retired. Source integration
 qualification and a new portable native binary release are separate gates.
 
-Get the [signed stdlib CLI beta](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.16-beta.1)
+Get the [signed stdlib CLI beta](https://github.com/betsudo/forge/releases/tag/registry-cli-2026.12.21-beta.1)
 and use the [public getting-started guide](https://zkir.download/getting-started).
 Running this client needs no bootstrap/Nix/native generator. Publish complete
 compiler output with `python3 zkforge.py publish`; `publications` browses your

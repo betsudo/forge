@@ -12,7 +12,8 @@ rechecks prerequisites. Unsupported hosts receive actionable instructions. No
 private signer generation/import, account enrollment, credential/config creation,
 native compiler/proof stack or automatic shell-profile mutation is performed.
 
-The private download stage uses finite HTTPS-only curl transfers. Verify signed
+The private download stage uses finite HTTPS-only standard-library transfers
+(the outer acquisition command uses curl). Verify signed
 SHA256SUMS in an isolated verification home against the configured full primary
 fingerprint; bind archive/source.json and a closed source inventory before any
 payload execution. Bound compressed/uncompressed bytes, tar count/path/type and
@@ -27,3 +28,7 @@ SIGKILL/power-loss or unrelated package-manager transaction rollback is claimed.
 Protected source/CI precedes a new source-bound archive and actual private-prefix
 public install/readback. Public guide describes file/env credentials and existing
 user GPG registration as human steps. No new service or crypto/backend pins.
+
+Owner's directory clarification: the new default install/config directory is
+zkir-download, including documentation and public quick start. Existing explicit
+config paths remain valid; no existing directory or native cache is moved/deleted.

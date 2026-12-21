@@ -60,6 +60,17 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return result
 
+    def test_new_default_directory_without_moving_existing_profiles(self):
+        previous = self.root / ".config/forge-cloudflare/account.json"
+        previous.parent.mkdir(mode=0o700, parents=True)
+        previous.write_text("preserve existing explicit profile")
+        env = {"PATH": os.environ["PATH"], "HOME": str(self.root), "PYTHONDONTWRITEBYTECODE": "1", ENV_NAME: TOKEN_A}
+        result = subprocess.run([sys.executable, str(ROOT / "zkforge.py"), "configure", "--server", self.origin, "--api-key-env", ENV_NAME], env=env, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        target = self.root / ".config/zkir-download/account.json"
+        self.assertEqual(json.loads(target.read_text())["api_key_env"], ENV_NAME)
+        self.assertEqual(previous.read_text(), "preserve existing explicit profile")
+
     def write_config(self, value):
         self.config.write_text(json.dumps(value)); self.config.chmod(0o600)
 
