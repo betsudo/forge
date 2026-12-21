@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "status": "passed_retrieval_only",
+  "date": "2026-12-21",
+  "node_provider_versions": [
+    "5.0.0-rc.2",
+    "5.0.0-rc.4"
+  ],
+  "original_compiler": "0.36.0",
+  "observed_artifact_runtime": "0.21.0",
+  "retained_manifest_sha256": "f3267b83f5d71ef921643bb79cb7c625d9eab1607a234d925be0a8dd569e0d18",
+  "artifacts": [
+    {
+      "method": "getZKIR",
+      "path": "zkir/verifySchnorrJubjubDigestSignature.bzkir",
+      "bytes": 2983,
+      "sha256": "d8c20ddec3ca706ea953312fd736c1805b85559b2e41ca3d4f4de4d005d04105"
+    },
+    {
+      "method": "getProverKey",
+      "path": "keys/verifySchnorrJubjubDigestSignature.prover",
+      "bytes": 4200555,
+      "sha256": "b692446011ab7dee8aad2ed677082f6b2ce342fce5cf0d6fdfb67183c16922e1"
+    },
+    {
+      "method": "getVerifierKey",
+      "path": "keys/verifySchnorrJubjubDigestSignature.verifier",
+      "bytes": 1593,
+      "sha256": "462e4ec91d240360824f985d6d653fd489a01804d88f338f0f6f02c1ae2ac396"
+    }
+  ],
+  "controls": [
+    "wrong-manifest-pin",
+    "unsafe-circuit-name",
+    "empty-registry-error",
+    "corrupt-prover",
+    "missing-artifact",
+    "missing-pinned-manifest",
+    "bare-keys-refused"
+  ],
+  "empty_registry_error": {
+    "rc2": "Error",
+    "rc4": "ConfigurationError"
+  },
+  "original_fixture_unchanged": true,
+  "proof_or_generation_calls": 0,
+  "qualification_top_level_compact_runtime": "0.20.0 (unchanged)",
+  "package_lock_sha256": "536e2df2bc7f71bcb1c5ecafee0c18e9fc732544d137d2d2593c1b6a6c706a54",
+  "harness_sha256": "a3549f8a6f6a41fdf97f5b72d0df2cbb02e40a49ae94272e1800e6dea47fc046",
+  "limits": [
+    "Original Compact0.36/runtime0.21 artifact reads only, no contract import/execution or proof.",
+    "Not a new Compact0.35/runtime0.20 full proof qualification, transaction/ledger compatibility or public Fetch/CDN/production readiness claim.",
+    "Earlier full qualification receipts remain historical. Existing proof assertions are unchanged."
+  ],
+  "fixture_read_controls": "single no-follow/nonblocking regular FD, capped reads, FD/path identity and size/mtime/ctime continuity",
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "node": "v24.18.1"
+  },
+  "fixture_refusal_probes": [
+    "symlink",
+    "replace-after-open",
+    "rewrite-after-first-read"
+  ],
+  "predecessor_security_finding": {
+    "head": "b9e4b400a89d892f824e437e1281bb61371f61e4",
+    "finding": "CodeQL Potential file system race condition in the new qualification-only harness",
+    "disposition": "path check/reopen replaced by bounded single-FD reads and FD/path version continuity; local positive/refusal campaigns pass; fresh CodeQL remains a separate merge gate"
+  }
+}
