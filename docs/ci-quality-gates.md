@@ -1,12 +1,14 @@
 # Review and CI quality gates
 
-Prepared locally; not pushed or activated in GitHub. No settings were changed.
-Inspired by midnight-did at revision `4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550`:
+Current main uses active protected-PR integrity, quality and security gates.
+Successful authorized main builds deploy through the guarded production job;
+source publication alone does not prove successful deployment. The original
+integrity design was inspired by midnight-did at revision `4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550`:
 [trusted-base integrity](https://github.com/midnightntwrk/midnight-did/blob/4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550/.github/workflows/pr-commit-integrity.yml),
 [PR checks](https://github.com/midnightntwrk/midnight-did/blob/4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550/.github/workflows/pr-check.yml),
 [quality](https://github.com/midnightntwrk/midnight-did/blob/4e7f6b0f69bf4e2c8506a9693f8d0c3dfe68e550/.github/workflows/quality.yml).
 
-## Mandatory checks after activation
+## Mandatory checks
 
 **PR integrity gate** requires a conventional PR title; an explicit `Refs #N`,
 `Fixes #N`, `Closes #N` or `Resolves #N` line in PR body and every commit; a real
@@ -23,7 +25,12 @@ Optional lowercase scope, optional breaking `!`, nonempty subject.
 profile/spec/docs checks, Rust tests, Python failure/e2e controls and new workflow
 lint/policy tests. Failed, cancelled or skipped ordinary checks cannot pass.
 Explicitly requested real proof runs must also pass; expensive proof qualification
-remains manual. Static checks or cache hits never substitute for proofs/assertions.
+has explicit admission; path-triggered installed Linux qualification executes real
+proofs and recovery too. Static checks or cache hits never substitute for them.
+
+Current security gates include CodeQL (overall and Actions/JavaScript/Python),
+dependency review and Forge credential-pattern scanning. Check current repository
+rules and exact-head results rather than assuming a historical list is complete.
 
 ## Trusted-base boundary
 
@@ -36,22 +43,24 @@ separately under `pull_request` with read-only permissions and no credentials.
 Actions are pinned by SHA. GitHub's signature verification is the authority here,
 not an independent GPG key allowlist. DCO is an attestation, not legal verification.
 
-## Owner activation and repository rules
+## Repository rules and the original activation boundary
 
 The introduction PR is a bootstrap boundary: its base does not yet contain this
 verifier, so the trusted-base job cannot pass until the reviewed verifier lands
 on the base. Do not work around this by executing PR code in the target workflow.
-After owner-authorized delivery, configure main-branch rules to require:
+The verifier and protections have since landed. Current owner-selected policy is
+zero required approvals with no bypass actors; independent review is still a
+delivery obligation, not a server-verified independent reviewer status. Protect:
 
-1. PRs, an independent approval, dismissal of stale approvals and approval of the
-   latest push. Assign actual owners/teams to CODEOWNERS before requiring code-owner
-   review, especially for workflows, policies and compatibility pins.
+1. PRs, signed commits and resolved review conversations. CODEOWNERS routes review;
+   it does not create an approval exemption or change the selected zero count.
 2. `PR integrity gate` and `Forge quality gate`, from GitHub Actions; require
    branches up to date. Optional manual proof jobs are not permanently required.
 3. Signed commits; no force pushes or deletion; rules apply to admins with minimal
    bypass actors. Review Actions/token/fork-approval settings too.
 
-No merge queue or remote settings are configured here. Prefer delivery preserving
+No merge queue is enabled. Tracked rule payloads are not themselves API readback;
+see [branch protection](branch-protection.md). Prefer delivery preserving
 reviewed signed commits and DCO. Squash/rebase can create new commits: verify their
 signatures/trailers separately. Dependabot proposals do not bypass policy; a human
 provides reviewed, issue-linked signed delivery when bot metadata is insufficient.

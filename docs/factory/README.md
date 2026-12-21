@@ -1,5 +1,13 @@
 # Local factory
 
+Current hosted delivery uses protected PRs, issue-linked signed commits, independent
+review, security/quality CI and guarded automatic main deployment. See
+[delivery](../delivery-sdlc.md), [review template](pr-review-template.md) and
+[measurement limits](metrics.md). The bootstrap narrative below is historical;
+it does not describe current GitHub activation or authorize new cloud actions.
+
+## Historical factory bootstrap
+
 Adapted from the factory knowledge base and Oxid, with one local writer.
 The Nix lock owns Pi, Node and Rust versions. Rust 1.98.1 uses the pinned
 rust-overlay binary distribution; nixpkgs follows the Oxid factory baseline. Use `./bootstrap.sh --pi`.
