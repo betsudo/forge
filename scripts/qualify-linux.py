@@ -19,6 +19,26 @@ ROOT = Path(__file__).resolve().parent.parent
 IMAGE = 'python:3.11-slim-bookworm@sha256:8a00ecb83ed9d0864dfd102a1bdb2067fda907ceb30bb86d09da9ee558b19590'
 
 
+def validate_consumer_receipts(receipt, https, revision):
+    """Require both current profiles, never a count that can hide a retired one."""
+    expected = {'zkir3', 'zkir31'}
+    profiles = receipt['profiles']
+    assert len(profiles) == 2 and {row['profile'] for row in profiles} == expected
+    assert receipt['recovery'] is not None
+    assert all(all(row['qualification'][key] is True for key in ['reproducible',
+        'valid_proof_verified', 'invalid_statement_rejected', 'corrupt_proof_rejected'])
+        for row in profiles)
+    assert receipt['source_commit'] == revision and receipt['target'] == 'x86_64-unknown-linux-gnu'
+    assert https['source_commit'] == revision
+    assert https['candidate_sha256'] == receipt['candidate_sha256']
+    rows = https['rows']
+    assert len(rows) == 2 and {row['profile'] for row in rows} == expected
+    assert all(row['fresh_params_directory'] is True and all(
+        row['qualification'][key] is True for key in ['reproducible',
+        'valid_proof_verified', 'invalid_statement_rejected', 'corrupt_proof_rejected'])
+        for row in rows)
+
+
 def run(*command, **kwargs):
     return subprocess.run(list(map(str, command)), check=True, capture_output=True, text=True, **kwargs).stdout
 
@@ -92,11 +112,7 @@ def main():
                 if created:
                     run('docker', 'rm', '-f', name)
         receipt = json.loads((output/'offline.json').read_text())
-        assert len(receipt['profiles']) == 3 and receipt['recovery'] is not None
-        assert all(all(row['qualification'][key] for key in ['reproducible', 'valid_proof_verified',
-            'invalid_statement_rejected', 'corrupt_proof_rejected']) for row in receipt['profiles'])
-        assert receipt['source_commit'] == revision and receipt['target'] == 'x86_64-unknown-linux-gnu'
-        assert json.loads((output/'https.json').read_text())['source_commit'] == revision
+        validate_consumer_receipts(receipt, json.loads((output/'https.json').read_text()), revision)
         (output/'SUCCESS.json').write_text(json.dumps({'source_commit': revision, 'offline': True,
             'fresh_https': True, 'owned_containers_removed': True,
             'scope': 'native installed portable payload; fake GitHub release transport, not authenticated release downloading'}, indent=2)+'\n')
