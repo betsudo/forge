@@ -39,7 +39,7 @@ test('admin routes require current explicit numeric-ID browser authority, not be
    assert.equal((await f.send(path,{id:other,headers:{'x-role':'admin','x-github-id':admin}})).status,403);
    for(const value of ['','Bearer '+f.key,'Bearer invalid'])assert.equal((await f.send(path,{headers:{authorization:value}})).status,401);
    assert.equal((await f.send(path,{id:null,headers:{authorization:'Bearer '+f.key}})).status,401);
-   for(const method of ['POST','PUT','DELETE'])assert.equal((await f.send(path,{method})).status,405);
+   for(const method of ['POST','PUT','DELETE']){const response=await f.send(path,{method});assert.equal(response.status,405);assert.equal(response.headers.get('allow'),'GET');}
   }
   const ordinary=await f.send('/');assert.equal(ordinary.status,200);assert.match(await ordinary.text(),/href="\/admin">Admin/);
   const peer=await f.send('/',{id:other});assert.equal(peer.status,200);assert.doesNotMatch(await peer.text(),/href="\/admin">Admin/);
@@ -134,7 +134,7 @@ test('account/publication projections are bounded, escaped and explicit about tr
    await f.publication({id:(i+1).toString(16).padStart(64,'0'),name:'<img src=x onerror=alert(1)>',created:f.now+i});
   }
   const d=await(await f.send()).json();assert.equal(d.accounts,25);assert.equal(d.account_rows.length,20);assert.equal(d.publication_rows.length,20);assert.equal(d.account_rows_truncated,true);assert.equal(d.publication_rows_truncated,true);
-  const response=await f.send('/admin');assert.equal(response.status,200);const html=await response.text();assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);assert.doesNotMatch(html,/<img src=x/);assert.match(html,/20 most recent/);assert.match(html,/Administration · read-only/);assert.match(html,/href="\/">Return to publications/);assert.ok(html.length<50000,'bounded rendered output');
+  const response=await f.send('/admin');assert.equal(response.status,200);const html=await response.text();assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);assert.doesNotMatch(html,/<img src=x/);assert.match(html,/20 most recent/);assert.match(html,/Administration · read-only/);assert.match(html,/role="region" aria-labelledby="admin-accounts-heading"/);assert.match(html,/role="region" aria-labelledby="admin-publications-heading"/);assert.equal((html.match(/class="table-wrap admin-table" tabindex="0"/g)||[]).length,2);assert.match(html,/href="\/">Return to publications/);assert.ok(html.length<50000,'bounded rendered output');
  }finally{await f.mf.dispose();}
 });
 

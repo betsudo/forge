@@ -23,6 +23,12 @@
   review, protected-main CI, actual rollout and browser/layout checks remain open
   tasks. Existing main CI/deployment is active; older dated credential-blocked and
   first30-account notes below remain historical, not current configuration.
+- Initial independent UI review and actual synthetic-local Chrome inspection
+  held the candidate: table scroll regions lacked keyboard focus and the Admin
+  fourth tab produced430px root width at390px. The correction adds named focusable
+  scroll regions, scoped wrapping/spacing, a stacked mobile heading, and `Allow:
+  GET` for405. Actual70-test/build/guard/spec/profile/policy/lint checks pass again;
+  final exact-source review and actual corrected browser measurements remain gates.
 
 ## 2026-12-17 — open GitHub preview source formatting closeout
 
