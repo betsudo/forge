@@ -14,7 +14,7 @@ fingerprints. Fingerprint letter case does not change the key identity.
 
 ## What the CLI signs
 
-`python3 zkforge.py ... publish --from-compiler ...` performs this sequence:
+`zkforge ... publish --from-compiler ...` performs this sequence:
 
 1. Fetch the authenticated publisher's numeric GitHub ID/current login.
 2. Verify the complete compiler directory against its original integrity
@@ -42,7 +42,7 @@ export your private key or upload it. This command is illustrative; the normal
 publisher generates/signs metadata automatically:
 
 ```sh
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json --timeout 600 publish \
+zkforge --config ~/.config/zkir-download/account.json --timeout 600 publish \
   --from-compiler /absolute/managed/my-contract \
   --contract-name my-contract --contract-version 1.0.0 \
   --zkir-version 3.1 --description "My smart contract" \

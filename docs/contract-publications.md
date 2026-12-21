@@ -5,6 +5,8 @@ and proof servers read published files publicly. Publishing requires a Forge CLI
 key and registered signer for the authenticated GitHub account. Generation and
 compilation remain local.
 
+Install the [standalone CLI](cli-install.md) first. No repository clone or Nix is required.
+
 ## Publish
 
 Keep the original `compiler/contract-manifest.json`, `compiler/contract-info.json`
@@ -16,17 +18,17 @@ once-shown value in a private, nonsymlink file with mode0600. Configure separate
 from any local-service account:
 
 ```sh
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json configure \
+zkforge --config ~/.config/zkir-download/account.json configure \
   --server https://zkir.download --api-key-file /absolute/private/forge.key
 
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json --timeout 600 publish \
+zkforge --config ~/.config/zkir-download/account.json --timeout 600 publish \
   --from-compiler /absolute/managed/my-contract \
   --contract-name my-contract --contract-version 1.0.0 \
   --zkir-version 3.1 --description "My smart contract" \
   --signing-key FULL_GPG_PRIMARY_FINGERPRINT \
   --repository https://github.com/OWNER/REPOSITORY --revision FULL_COMMIT_SHA
 
-python3 zkforge.py --config ~/.config/forge-cloudflare/account.json publications
+zkforge --config ~/.config/zkir-download/account.json publications
 ```
 
 ### Environment-variable credentials
@@ -36,9 +38,9 @@ file. Set `FORGE_API_KEY` through your terminal's hidden input or CI secret stor
 then configure a separate profile:
 
 ```sh
-python3 zkforge.py --config ~/.config/forge-cloudflare/environment.json configure \
+zkforge --config ~/.config/zkir-download/environment.json configure \
   --server https://zkir.download --api-key-env FORGE_API_KEY
-python3 zkforge.py --config ~/.config/forge-cloudflare/environment.json publications
+zkforge --config ~/.config/zkir-download/environment.json publications
 ```
 
 Only the variable name is saved. The variable must contain a Forge CLI key when
@@ -46,9 +48,9 @@ configuring and whenever a command runs. Custom portable names are supported.
 File profiles remain unchanged and ignore exported variables; selecting another
 source requires a separate profile. Do not put the secret in arguments, commit
 it, or echo it in logs. The selected variable and `FORGE_API_KEY` are omitted from
-Git/GPG signing children, without changing the parent environment. Distribution
-of the updated signed client is tracked separately in issue #119; the historical
-beta archive remains immutable.
+Git/GPG signing children, without changing the parent environment. Use the current
+[installer](cli-install.md) to obtain this option; the historical December16 beta
+archive remains immutable and predates environment profiles.
 
 Python uses its standard library; GPG must be installed with your existing signing
 key available. The full primary fingerprint can also come from

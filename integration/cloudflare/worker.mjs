@@ -1,3 +1,4 @@
+import {cliInstaller} from './cli-installer.mjs';
 import {handleAdmin,isAdminSession,adminStyles,adminScript} from './admin.mjs';
 import {StorageError,reserveStorage,storageUsage} from './quota.mjs';
 import {landingStyles, landingScript} from './landing.mjs';
@@ -95,6 +96,7 @@ async function download(env,row,kind){
 }
 async function handle(request,env){
  const url=new URL(request.url),origin=env.EXTERNAL_ORIGIN;
+ if((request.method==='GET'||request.method==='HEAD')&&url.pathname==='/install.sh')return new Response(request.method==='HEAD'?null:cliInstaller,{headers:{'content-type':'text/x-shellscript;charset=utf-8','cache-control':'no-store'}});
  if(!origin||url.origin!==origin||new URL(origin).protocol!=='https:')return problem(400,'invalid_origin');
  if(!env.DB||!env.ARTIFACTS||!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.SERVER_SECRET||env.SERVER_SECRET.length<32||!canonicalGithubID(env.OWNER_GITHUB_ID))return problem(503,'setup_required');
  if(request.method==='GET'&&url.pathname==='/auth/github/start'){

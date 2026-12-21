@@ -9,7 +9,7 @@ import secrets
 import stat
 
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument('--output', type=Path, default=Path.home()/'.config'/'forge-cloudflare'/'registry-secrets.json')
+p.add_argument('--output', type=Path, default=Path.home()/'.config'/'zkir-download'/'registry-secrets.json')
 a=p.parse_args(); target=a.output.absolute(); parent=target.parent
 parent.mkdir(mode=0o700,parents=True,exist_ok=True)
 info=parent.lstat()

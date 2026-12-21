@@ -5,6 +5,7 @@ Apps and proof servers read published artifacts without Forge credentials.
 
 | Task | Guide |
 | --- | --- |
+| Install the standalone publishing CLI | [CLI installation](cli-install.md) |
 | Publish a complete contract bundle | [Publishing](contract-publications.md) |
 | Publish optional sources and imports | [Sources](source-publishing.md) |
 | Publish from GitHub CI | [GitHub Action](github-action.md) |
