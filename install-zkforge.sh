@@ -265,7 +265,7 @@ def install(content, archive_sha, prefix, bin_dir):
             if not current.is_symlink() or not re.fullmatch(r"releases/[A-Za-z0-9.\-]+-[0-9a-f]{64}", os.readlink(current)):
                 raise RuntimeError("refusing foreign current pointer")
         launcher = bin_dir / "zkforge"
-        script = ("#!/bin/sh\n# Owned by zkforge-cli installer.\nexec " + shlex.quote(sys.executable) + " " + shlex.quote(str(current / "zkforge.py")) + ' "$@"\n').encode()
+        script = ("#!/bin/sh\n# Owned by zkforge-cli installer.\nexec " + shlex.quote(sys.executable) + " -B " + shlex.quote(str(current / "zkforge.py")) + ' "$@"\n').encode()
         if launcher.exists() or launcher.is_symlink():
             owned_file(launcher, script, mode=0o700)
         else:

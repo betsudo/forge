@@ -99,11 +99,13 @@ class InstallerTests(unittest.TestCase):
 
     def test_private_install_reinstall_and_actual_command(self):
         area = self.area(); command = self.install(area)
-        result = subprocess.run([str(command), "--help"], capture_output=True, text=True, timeout=15)
+        environment = {key: value for key, value in os.environ.items() if key != "PYTHONDONTWRITEBYTECODE"}
+        result = subprocess.run([str(command), "--help"], env=environment, capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("configure", result.stdout)
-        configure = subprocess.run([str(command), "configure", "--help"], capture_output=True, text=True, timeout=15)
+        configure = subprocess.run([str(command), "configure", "--help"], env=environment, capture_output=True, text=True, timeout=15)
         self.assertIn("--api-key-env", configure.stdout)
+        self.assertFalse(list((area / "prefix/current").rglob("__pycache__")))
         self.assertEqual(self.install(area), command)
         for name, raw in self.content.items():
             self.assertEqual((area / "prefix/current" / name).read_bytes(), raw)
